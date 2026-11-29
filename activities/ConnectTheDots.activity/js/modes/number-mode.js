@@ -78,6 +78,42 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 		return null;
 	}
 
+	function rebuildUserStrokes(pts, maxSegs, closed) {
+		userStrokes = [];
+		if (!pts || pts.length === 0) return null;
+		var lastDot = null;
+		for (var j = 1; j <= maxSegs; j++) {
+			var prevDot = getDotByIndex(pts[j - 1][0], pts[j - 1][1]);
+			var currDot = getDotByIndex(pts[j][0], pts[j][1]);
+			if (prevDot && currDot) {
+				userStrokes.push({ from: prevDot, to: currDot, dots: getDotsOnSegment(prevDot, currDot) });
+				lastDot = currDot;
+			}
+		}
+		if (closed && pts.length >= 3) {
+			var tailDot = getDotByIndex(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+			var headDot = getDotByIndex(pts[0][0], pts[0][1]);
+			if (tailDot && headDot) {
+				userStrokes.push({ from: tailDot, to: headDot, dots: getDotsOnSegment(tailDot, headDot) });
+				lastDot = headDot;
+			}
+		}
+		return lastDot;
+	}
+
+	function saveCreationDrawing(name) {
+		if (!currentDrawing) return;
+		if (activeDrawingIndex >= 0 && libraries[currentCategoryKey] && libraries[currentCategoryKey][activeDrawingIndex]) {
+			var target = libraries[currentCategoryKey][activeDrawingIndex];
+			target.name = name;
+			target.points = currentDrawing.points;
+			target.closed = currentDrawing.closed;
+			delete target.holes;
+		} else {
+			NumberMode.addFigure(currentCategoryKey, name, currentDrawing.points, currentDrawing.closed, true);
+		}
+	}
+
 	function findHoveredPointIndex(mouseX, mouseY, targetIdx) {
 		if (!currentDrawing || !currentDrawing.points) return -1;
 		var hoveredIndices = [];
@@ -984,9 +1020,9 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 					tracePolygonPath(ctx, currentDrawing);
 					if (currentDrawing.fillProgress >= 1500) {
 						ctx.fillStyle = currentDrawing.fillColor || '#ffcccc';
-						ctx.fill();
+						ctx.fill('evenodd');
 					} else {
-						ctx.clip();
+						ctx.clip('evenodd');
 						var closePt = currentDrawing.closePt || getDotByIndex(currentDrawing.points[0][0], currentDrawing.points[0][1]);
 						if (closePt && currentDrawing.fillProgress > 0) {
 							ctx.beginPath();
@@ -1089,8 +1125,10 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 					var textY = dot.y - offsetY;
 
 					if (dotInfo && dotInfo.total > 1) {
-						var startAngle = (dotInfo.total === 2) ? Math.PI : -(Math.PI * 3 / 4);
-						var angle = (2 * Math.PI / dotInfo.total) * dotInfo.current + startAngle;
+						var startAngle = -(Math.PI * 3 / 4);
+						var angle = (dotInfo.total === 2)
+							? (dotInfo.current === 0 ? -Math.PI * 3 / 4 : -Math.PI / 4)
+							: (2 * Math.PI / dotInfo.total) * dotInfo.current + startAngle;
 						var radius = offsetY * Math.SQRT2;
 						
 						// Expand radius slightly for many points to prevent overlap
@@ -1224,13 +1262,7 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 							defaultName = l10nRef.get('Figure') + ' ' + ((libraries[currentCategoryKey] ? libraries[currentCategoryKey].length : 0) + 1);
 						}
 						NumberMode.showFigureForm(defaultName, function (name) {
-							if (activeDrawingIndex >= 0 && libraries[currentCategoryKey] && libraries[currentCategoryKey][activeDrawingIndex]) {
-								libraries[currentCategoryKey][activeDrawingIndex].name = name;
-								libraries[currentCategoryKey][activeDrawingIndex].points = currentDrawing.points;
-								libraries[currentCategoryKey][activeDrawingIndex].closed = currentDrawing.closed;
-							} else {
-								NumberMode.addFigure(currentCategoryKey, name, currentDrawing.points, currentDrawing.closed, true);
-							}
+							saveCreationDrawing(name);
 							NumberMode.stopCreatingFigure();
 						}, function () {
 							var gridCanvas = document.getElementById('gridCanvas');
@@ -1262,28 +1294,17 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 			if (buddyStrokeColor) currentDrawing.strokeColor = buddyStrokeColor;
 			if (buddyFillColor) currentDrawing.fillColor = buddyFillColor;
 
-			userStrokes = [];
 			var pts = currentDrawing.points || [];
-			for (var j = 1; j < pts.length; j++) {
-				var prevDot = getDotByIndex(pts[j - 1][0], pts[j - 1][1]);
-				var currDot = getDotByIndex(pts[j][0], pts[j][1]);
-				if (prevDot && currDot) {
-					userStrokes.push({ from: prevDot, to: currDot, dots: getDotsOnSegment(prevDot, currDot) });
-				}
-			}
-			if (currentDrawing.closed && pts.length >= 3) {
-				var lastDot = getDotByIndex(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-				var firstDot = getDotByIndex(pts[0][0], pts[0][1]);
-				if (lastDot && firstDot) {
-					userStrokes.push({ from: lastDot, to: firstDot, dots: getDotsOnSegment(lastDot, firstDot) });
-					currentDrawing.closePt = firstDot;
-				}
-			}
-
+			var lastDot = rebuildUserStrokes(pts, pts.length - 1, currentDrawing.closed);
 			currentStep = pts.length;
-			isFinished = !!currentDrawing.closed;
-			if (currentDrawing.closed) {
+			isFinished = !!(currentDrawing.closed || currentDrawing.forceFill);
+			if (isFinished) {
 				currentDrawing.fillProgress = 1500;
+				if (lastDot) {
+					currentDrawing.closePt = lastDot;
+				} else if (pts.length > 0) {
+					currentDrawing.closePt = getDotByIndex(pts[0][0], pts[0][1]);
+				}
 			}
 			for (var i = 0; i < dots.length; i++) {
 				dots[i].insideClosedFigure = null;
@@ -1312,13 +1333,7 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 					if (currentDrawing && currentDrawing.points && currentDrawing.points.length >= 2) {
 						var defaultName = currentDrawing.name || ('Figure ' + ((libraries[currentCategoryKey] ? libraries[currentCategoryKey].length : 0) + 1));
 						NumberMode.showFigureForm(defaultName, function (name) {
-							if (activeDrawingIndex >= 0 && libraries[currentCategoryKey] && libraries[currentCategoryKey][activeDrawingIndex]) {
-								libraries[currentCategoryKey][activeDrawingIndex].name = name;
-								libraries[currentCategoryKey][activeDrawingIndex].points = currentDrawing.points;
-								libraries[currentCategoryKey][activeDrawingIndex].closed = currentDrawing.closed;
-							} else {
-								NumberMode.addFigure(currentCategoryKey, name, currentDrawing.points, currentDrawing.closed, true);
-							}
+							saveCreationDrawing(name);
 							NumberMode.stopCreatingFigure();
 						}, function () {
 							var gridCanvas = document.getElementById('gridCanvas');
@@ -1383,10 +1398,10 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 			}
 			var lastPt = pts[pts.length - 1];
 			if (lastPt[0] === col && lastPt[1] === row) return;
+			var prevDot = getDotByIndex(lastPt[0], lastPt[1]);
 
 			var firstPt = pts[0];
 			if (pts.length >= 3 && firstPt[0] === col && firstPt[1] === row) {
-				var prevDot = getDotByIndex(lastPt[0], lastPt[1]);
 				if (prevDot && dot) {
 					userStrokes.push({ from: prevDot, to: dot, dots: getDotsOnSegment(prevDot, dot) });
 				}
@@ -1398,7 +1413,6 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 				return;
 			}
 
-			var prevDot = getDotByIndex(lastPt[0], lastPt[1]);
 			pts.push([col, row]);
 			if (prevDot && dot) {
 				userStrokes.push({ from: prevDot, to: dot, dots: getDotsOnSegment(prevDot, dot) });
@@ -1537,13 +1551,7 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 						backBtn.onclick = function () {
 							if (currentDrawing && currentDrawing.points && currentDrawing.points.length >= 2) {
 								var defaultName = currentDrawing.name || ('Figure ' + ((libraries[currentCategoryKey] ? libraries[currentCategoryKey].length : 0) + 1));
-								if (activeDrawingIndex >= 0 && libraries[currentCategoryKey] && libraries[currentCategoryKey][activeDrawingIndex]) {
-									libraries[currentCategoryKey][activeDrawingIndex].name = defaultName;
-									libraries[currentCategoryKey][activeDrawingIndex].points = currentDrawing.points;
-									libraries[currentCategoryKey][activeDrawingIndex].closed = currentDrawing.closed;
-								} else {
-									NumberMode.addFigure(currentCategoryKey, defaultName, currentDrawing.points, currentDrawing.closed, true);
-								}
+								saveCreationDrawing(defaultName);
 							}
 							NumberMode.stopCreatingFigure();
 						};
@@ -1582,26 +1590,19 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 				for (var i = 0; i < dots.length; i++) {
 					dots[i].insideClosedFigure = null;
 				}
-				userStrokes = [];
 				var pts = currentDrawing.points || [];
-				var maxSegs = isCreatingFigure ? (pts.length - 1) : Math.min(currentStep - 1, pts.length - 1);
-				for (var j = 1; j <= maxSegs; j++) {
-					var prevDot = getDotByIndex(pts[j - 1][0], pts[j - 1][1]);
-					var currDot = getDotByIndex(pts[j][0], pts[j][1]);
-					if (prevDot && currDot) {
-						userStrokes.push({ from: prevDot, to: currDot, dots: getDotsOnSegment(prevDot, currDot) });
+				var lastDot = isCreatingFigure
+					? rebuildStrokesFromPlan(currentDrawing)
+					: rebuildStrokesFromPlan(currentDrawing, currentStep);
+				if (isFinished) {
+					if (lastDot) {
+						currentDrawing.closePt = lastDot;
+					} else if (pts.length > 0) {
+						currentDrawing.closePt = getDotByIndex(pts[0][0], pts[0][1]);
 					}
-				}
-				if (isFinished && currentDrawing.closed && pts.length >= 3) {
-					var lastDot = getDotByIndex(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-					var firstDot = getDotByIndex(pts[0][0], pts[0][1]);
-					if (lastDot && firstDot) {
-						userStrokes.push({ from: lastDot, to: firstDot, dots: getDotsOnSegment(lastDot, firstDot) });
-						currentDrawing.closePt = firstDot;
+					if (currentDrawing.closed || currentDrawing.forceFill) {
+						currentDrawing.fillProgress = 1500;
 					}
-				}
-				if (isFinished && currentDrawing.closed) {
-					currentDrawing.fillProgress = 1500;
 				}
 			} else {
 				currentDrawing = null;
@@ -1810,7 +1811,7 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 						NumberMode.endChallenge();
 					}
 					break;
-					case 'finish-challenge':
+				case 'finish-challenge':
 					var found = false;
 					for (var i = 0; i < challengeScores.length; i++) {
 						if (challengeScores[i].user.networkId === msg.user.networkId) {
