@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Physics: Small shapes continue floating after disabling Water Mode #2200
 - Bug in Human Body when clicking more than once #2208
 - Stopwatch: timer runs slower than real time and stops counting in a background tab #2211
+- Ebook Reader hyperlink is not working in Firefox local #1429
 
 ## [2.0.0] - 2026-07-17
 ### Added
