@@ -58,7 +58,8 @@ define(["sugar-web/activity/activity","mustache", "sugar-web/env", "tutorial", "
             this.counterElem = this.elem.querySelector('.counter');
             this.marksElem = this.elem.querySelector('.marks');
             this.running = false;
-            this.previousTime = Date.now();
+            this.startTime = 0;
+            this.elapsedTime = 0;
             this.tenthsOfSecond = 0;
             this.seconds = 0;
             this.minutes = 0;
@@ -73,6 +74,7 @@ define(["sugar-web/activity/activity","mustache", "sugar-web/env", "tutorial", "
                 this.minutes = parseInt(counter.split(":")[0]);
                 this.seconds = parseInt(counter.split(":")[1]);
                 this.tenthsOfSecond = parseInt(counter.split(":")[2]);
+                this.elapsedTime = ((this.minutes * 60 + this.seconds) * 10 + this.tenthsOfSecond) * 100;
                 this.updateView();
             }
 
@@ -102,6 +104,8 @@ define(["sugar-web/activity/activity","mustache", "sugar-web/env", "tutorial", "
         Stopwatch.prototype.onStartStopClicked = function () {
             if (!this.running) {
                 this.running = true;
+                // Resume from the time already elapsed
+                this.startTime = performance.now() - this.elapsedTime;
                 this.tick();
                 this.startStopButton = this.elem.querySelector('.start-stop-button');
                 this.startStopButton.title="Stop";
@@ -109,6 +113,8 @@ define(["sugar-web/activity/activity","mustache", "sugar-web/env", "tutorial", "
                 this.resetButton.disabled = true;
             }
             else {
+                this.update();
+                this.updateView();
                 this.running = false;
                 this.startStopButton.title="Start";
                 this.resetButton = this.elem.querySelector('.reset-button');
@@ -118,20 +124,23 @@ define(["sugar-web/activity/activity","mustache", "sugar-web/env", "tutorial", "
         };
 
         Stopwatch.prototype.onResetClicked = function () {
-            this.tenthsOfSecond = 0;
-            this.seconds = 0;
-            this.minutes = 0;
             if(this.running){
                 this.onStartStopClicked();
             }
             else{
                 this.running = false;
             }
+            this.elapsedTime = 0;
+            this.tenthsOfSecond = 0;
+            this.seconds = 0;
+            this.minutes = 0;
             this.updateView();
             this.onClearMarksClicked();
         };
 
         Stopwatch.prototype.onMarkClicked = function () {
+            this.update();
+            this.updateView();
             if (this.marks.length >= 10) {
                 this.marks.shift();
             }
@@ -156,11 +165,9 @@ define(["sugar-web/activity/activity","mustache", "sugar-web/env", "tutorial", "
                 return;
             }
 
-            var currentTime = Date.now();
-
-            if ((currentTime - this.previousTime) > 100) {
-                this.previousTime = currentTime;
-                this.update();
+            var previousTenths = Math.floor(this.elapsedTime / 100);
+            this.update();
+            if (Math.floor(this.elapsedTime / 100) != previousTenths) {
                 this.updateView();
             }
 
@@ -168,15 +175,15 @@ define(["sugar-web/activity/activity","mustache", "sugar-web/env", "tutorial", "
         };
 
         Stopwatch.prototype.update = function () {
-            this.tenthsOfSecond += 1;
-            if (this.tenthsOfSecond == 10) {
-                this.tenthsOfSecond = 0;
-                this.seconds += 1;
+            // Compute from real elapsed time rather than counting frames, so the
+            // stopwatch stays accurate on slow devices and in background tabs
+            if (this.running) {
+                this.elapsedTime = performance.now() - this.startTime;
             }
-            if (this.seconds == 60) {
-                this.seconds = 0;
-                this.minutes += 1;
-            }
+            var tenths = Math.floor(this.elapsedTime / 100);
+            this.tenthsOfSecond = tenths % 10;
+            this.seconds = Math.floor(tenths / 10) % 60;
+            this.minutes = Math.floor(tenths / 600);
         };
 
         Stopwatch.prototype.updateView = function () {
