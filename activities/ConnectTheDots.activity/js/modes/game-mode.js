@@ -16,6 +16,7 @@ define([
   var roomUsers = {};
   var roomUserSlots = {};
   var mySharedSpawnIndex = 0;
+  var hostOrder = [];
   var speedSyncTimer = null;
   var notificationIconCache = {};
   var recentNotifications = {};
@@ -52,8 +53,12 @@ define([
   var lastTwoAliveInRound = null;
   var roundOutcomeNotified = false;
   var speed = 0.05; // Grid units per frame (speed)
+  var pendingHostSpeed = null;
   var restartTimer = null;
   var restartActivateAt = 0;
+  var matchActivatedAt = 0;
+  var hasTickedSinceActivation = true;
+  var hostStartHoldUntil = 0;
   var hasMatchStarted = false;
 
   var isMouseDown = false;
@@ -90,6 +95,146 @@ define([
       restartTimer = null;
     }
     restartActivateAt = 0;
+    hostStartHoldUntil = 0;
+  }
+
+  function getMaxCollisionStepDelta() {
+    // Keep spatial distance per collision substep <= ~0.15 grid units at all speeds (50ms at 0.05, 25ms at 0.10)
+    return Math.max(16.666, Math.min(50, 2.5 / Math.max(speed, 0.01)));
+  }
+
+  function isPendingDeadInHeadToHead(player, nowMs) {
+    if (!player) return false;
+    for (var pk in pendingHeadToHeadPairs) {
+      var entry = pendingHeadToHeadPairs[pk];
+      if (!entry || entry.suppressTrailUntil <= nowMs || !entry.outcome)
+        continue;
+      if (entry.p1 === player || entry.p2 === player) {
+        if (entry.outcome.isMutual || entry.outcome.loser === player) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function armHostStartHold(maxWaitMs) {
+    if (!isSharedGameMode() || !isHost) {
+      hostStartHoldUntil = 0;
+      return;
+    }
+    var ackUntil = Date.now() + maxWaitMs;
+    var waitingCount = 0;
+    forEachPlayer(function (p) {
+      if (p !== user && p !== ai && !p.isDead && !p.hasActiveAckInRound) {
+        p.awaitingStartAckUntil = ackUntil;
+        waitingCount++;
+      }
+    });
+    hostStartHoldUntil = waitingCount > 0 ? ackUntil : 0;
+  }
+
+  function releaseHostStartHold(nowMs) {
+    hostStartHoldUntil = 0;
+    forEachPlayer(function (p) {
+      if (p !== user && p !== ai) {
+        p.awaitingStartAckUntil = 0;
+      }
+    });
+    markMatchActivated();
+    if (broadcastUpdateCb) {
+      broadcastUpdateCb();
+      lastBroadcastTime = nowMs || Date.now();
+    }
+  }
+
+  function markMatchActivated(scheduledAt) {
+    var now = Date.now();
+    if (scheduledAt && scheduledAt > 0 && scheduledAt < now) {
+      matchActivatedAt = Math.max(now - 250, scheduledAt);
+    } else {
+      matchActivatedAt = now;
+    }
+    hasTickedSinceActivation = false;
+  }
+
+  function consumeActivationDelta(delta) {
+    if (hasTickedSinceActivation) return delta;
+    hasTickedSinceActivation = true;
+    if (matchActivatedAt <= 0) return delta;
+    var elapsedSinceStart = Math.max(0, Date.now() - matchActivatedAt);
+    if (delta === undefined) return Math.min(16.666, elapsedSinceStart);
+    return Math.min(delta, elapsedSinceStart);
+  }
+
+  function clearSpeedSyncTimer() {
+    if (speedSyncTimer) {
+      clearTimeout(speedSyncTimer);
+      speedSyncTimer = null;
+    }
+  }
+
+  function applyAuthoritativeSpeed(val) {
+    if (typeof val === "number" && isFinite(val) && val > 0) {
+      speed = val;
+      return true;
+    }
+    return false;
+  }
+
+  function applyPendingHostSpeed() {
+    if (isHost && pendingHostSpeed !== null) {
+      speed = pendingHostSpeed;
+      pendingHostSpeed = null;
+    }
+  }
+
+  function ensureHostInOrder() {
+    if (!isHost) return;
+    var localNetId = getLocalNetworkId(user ? user.networkId : null);
+    if (!localNetId || localNetId === "local") return;
+    var idx = hostOrder.indexOf(localNetId);
+    if (idx === -1) {
+      hostOrder.unshift(localNetId);
+    } else if (idx > 0) {
+      hostOrder.splice(idx, 1);
+      hostOrder.unshift(localNetId);
+    }
+  }
+
+  function addToHostOrder(netId) {
+    if (!netId || netId === "local") return;
+    if (hostOrder.indexOf(netId) === -1) {
+      hostOrder.push(netId);
+    }
+  }
+
+  function removeFromHostOrder(netId) {
+    if (!netId) return;
+    var idx = hostOrder.indexOf(netId);
+    if (idx !== -1) {
+      hostOrder.splice(idx, 1);
+    }
+  }
+
+  function syncHostOrder(incomingOrder, isInit) {
+    if (!Array.isArray(incomingOrder) || incomingOrder.length === 0) return;
+    var next = [];
+    var seen = {};
+    for (var i = 0; i < incomingOrder.length; i++) {
+      var nid = incomingOrder[i];
+      if (!nid || seen[nid]) continue;
+      if (isInit) {
+        delete departedPlayers[nid];
+      } else if (departedPlayers[nid]) {
+        continue;
+      }
+      seen[nid] = true;
+      next.push(nid);
+    }
+    if (next.length > 0) {
+      hostOrder = next;
+    }
   }
 
   function isInLobbyOrCountdown() {
@@ -109,6 +254,8 @@ define([
     ai = null;
     opponents = {};
     isGameActive = false;
+    matchActivatedAt = 0;
+    hasTickedSinceActivation = true;
   }
 
   function trySetUserNextDir(candidate) {
@@ -249,7 +396,7 @@ define([
     var knownSlotCount = 0;
 
     if (isHost) {
-      slots[0] = true;
+      slots[mySharedSpawnIndex % MAX_PLAYERS] = true;
       for (var netId in activePlayerSlots) {
         slots[activePlayerSlots[netId]] = true;
       }
@@ -316,6 +463,8 @@ define([
 
   function restartGame(isRobotOn, spawnIndex, delayMs) {
     clearRestartSchedule();
+    clearSpeedSyncTimer();
+    applyPendingHostSpeed();
     spawnIndex = spawnIndex || 0;
     hasMatchStarted = true;
     deadPlayersInRound = {};
@@ -421,11 +570,28 @@ define([
     }
 
     isGameActive = false;
-    if (sharedTotalPlayers > 1 || (isSharedSession && oppIds.length > 0)) {
-      var startDelay = delayMs !== undefined ? delayMs : 500;
-      scheduleMatchActivation(startDelay);
+
+    if (
+      delayMs !== undefined &&
+      delayMs > 0 &&
+      (sharedTotalPlayers > 1 || (isSharedSession && oppIds.length > 0))
+    ) {
+      scheduleMatchActivation(delayMs);
+    } else if (
+      delayMs === undefined &&
+      (sharedTotalPlayers > 1 || (isSharedSession && oppIds.length > 0))
+    ) {
+      scheduleMatchActivation(500);
     } else {
+      clearRestartSchedule();
       isGameActive = true;
+      markMatchActivated();
+      lastBroadcastTime = 0;
+      if (isSharedGameMode() && isHost) {
+        armHostStartHold(150);
+      } else {
+        hostStartHoldUntil = 0;
+      }
     }
   }
 
@@ -1077,11 +1243,9 @@ define([
     });
 
     // Visual head radius is 12px. Two heads touch when distance <= 24px
-    // In grid units: 24 / spacing. With tiny buffer: touchDist + 0.1 (~0.65 to 0.85 units)
+    // In grid units: 24 / spacing. Keep threshold speed-independent so collision geometry matches at all speeds
     var touchDist = spacing > 0 ? 24 / spacing : 0.7;
-    var hhThreshold = isSharedMode
-      ? Math.min(0.88, Math.max(0.65, touchDist + 0.1, speed * 8))
-      : Math.max(0.65, touchDist + 0.1);
+    var hhThreshold = Math.min(0.72, Math.max(0.65, touchDist + 0.1));
 
     for (var i = 0; i < allPlayers.length; i++) {
       var p1 = allPlayers[i];
@@ -1286,8 +1450,9 @@ define([
         if (
           isSharedMode &&
           !isHost &&
-          hhTrailEntry &&
-          hhTrailEntry.suppressTrailUntil > nowMs
+          ((hhTrailEntry && hhTrailEntry.suppressTrailUntil > nowMs) ||
+            isPendingDeadInHeadToHead(attacker, nowMs) ||
+            isPendingDeadInHeadToHead(victim, nowMs))
         ) {
           continue;
         }
@@ -1953,16 +2118,59 @@ define([
     }
   }
 
-  function updateGame(delta) {
+  function maybeBroadcastGameState(isSharedMode) {
+    if (!isSharedMode || !broadcastUpdateCb) return;
+    var alivePlayersCount = user && !user.isDead ? 1 : 0;
+    var aliveOppKeys = Object.keys(opponents);
+    for (var ak = 0; ak < aliveOppKeys.length; ak++) {
+      if (opponents[aliveOppKeys[ak]] && !opponents[aliveOppKeys[ak]].isDead) {
+        alivePlayersCount++;
+      }
+    }
+    var broadcastIntervalMs =
+      alivePlayersCount >= 7 ? 80 : alivePlayersCount >= 5 ? 65 : 50;
+    var now = Date.now();
+    if (user && !user.isDead) {
+      if (now - lastBroadcastTime >= broadcastIntervalMs) {
+        broadcastUpdateCb();
+        lastBroadcastTime = now;
+      }
+    } else if (user && user.isDead && !user.deathBroadcasted) {
+      // Send one final broadcast when user eliminates
+      broadcastUpdateCb();
+      user.deathBroadcasted = true;
+      lastBroadcastTime = now;
+    } else if (
+      isHost &&
+      alivePlayersCount >= 2 &&
+      now - lastBroadcastTime >= 450
+    ) {
+      // Keepalive from a spectating Host so peers know Host is still active
+      broadcastUpdateCb();
+      lastBroadcastTime = now;
+    }
+  }
+
+  function updateGame(delta, deferBroadcast) {
     checkScheduledActivation();
     if (!isGameActive || isClientBlocked()) return;
 
     var isSharedMode = isSharedGameMode();
+    if (isSharedMode && isHost && hostStartHoldUntil > 0) {
+      var holdNow = Date.now();
+      if (holdNow < hostStartHoldUntil) {
+        return;
+      }
+      releaseHostStartHold(holdNow);
+    }
+
+    delta = consumeActivationDelta(delta);
 
     if (delta === undefined || delta > 0) {
       var remaining = delta !== undefined ? Math.min(delta, 500) : 16.666;
+      var maxStepDelta = getMaxCollisionStepDelta();
       while (remaining > 1e-6) {
-        var stepDelta = Math.min(50, remaining);
+        var stepDelta = Math.min(maxStepDelta, remaining);
         remaining -= stepDelta;
 
         if (user) {
@@ -2008,18 +2216,18 @@ define([
               var ageMs =
                 opp.lastPacketAt > 0 ? oppTickNow - opp.lastPacketAt : 0;
               var stallFactor = 1.0;
-              if (ageMs > 1200) {
+              if (ageMs > 2200) {
                 stallFactor = 0;
-              } else if (ageMs > 550) {
-                // Ease speed down smoothly from 1x to 0.15x during jitter before pausing at 1200ms
-                stallFactor = 1.0 - ((ageMs - 550) / (1200 - 550)) * 0.85;
+              } else if (ageMs > 1150) {
+                // Ease speed down smoothly from 1x to 0.15x during jitter before pausing at 2200ms
+                stallFactor = 1.0 - ((ageMs - 1150) / (2200 - 1150)) * 0.85;
               }
               var oppNetDrift =
                 opp.lastNetCol !== undefined && opp.lastNetRow !== undefined
                   ? Math.abs(opp.col - opp.lastNetCol) +
                     Math.abs(opp.row - opp.lastNetRow)
                   : 0;
-              var driftCap = Math.max(4.5, speed * 45);
+              var driftCap = Math.max(6.0, speed * 65);
               var isCatchingUpBehind = opp.syncDriftOffset > 0.05;
               if (
                 stallFactor > 0 &&
@@ -2036,39 +2244,8 @@ define([
     }
 
     // Broadcast after eliminations
-    if (isSharedMode && broadcastUpdateCb) {
-      var alivePlayersCount = user && !user.isDead ? 1 : 0;
-      var aliveOppKeys = Object.keys(opponents);
-      for (var ak = 0; ak < aliveOppKeys.length; ak++) {
-        if (
-          opponents[aliveOppKeys[ak]] &&
-          !opponents[aliveOppKeys[ak]].isDead
-        ) {
-          alivePlayersCount++;
-        }
-      }
-      var broadcastIntervalMs =
-        alivePlayersCount >= 7 ? 80 : alivePlayersCount >= 5 ? 65 : 50;
-      var now = Date.now();
-      if (user && !user.isDead) {
-        if (now - lastBroadcastTime >= broadcastIntervalMs) {
-          broadcastUpdateCb();
-          lastBroadcastTime = now;
-        }
-      } else if (user && user.isDead && !user.deathBroadcasted) {
-        // Send one final broadcast when user eliminates
-        broadcastUpdateCb();
-        user.deathBroadcasted = true;
-        lastBroadcastTime = now;
-      } else if (
-        isHost &&
-        alivePlayersCount >= 2 &&
-        now - lastBroadcastTime >= 450
-      ) {
-        // Keepalive from a spectating Host so peers know Host is still active
-        broadcastUpdateCb();
-        lastBroadcastTime = now;
-      }
+    if (!deferBroadcast) {
+      maybeBroadcastGameState(isSharedMode);
     }
   }
 
@@ -2234,8 +2411,10 @@ define([
   }
 
   function getTotalActivePlayers() {
-    var count = 1; // 1 for host (slot 0)
-    for (var s = 1; s <= 7; s++) {
+    var count = 1; // 1 for host (mySharedSpawnIndex)
+    var hostSlot = mySharedSpawnIndex % MAX_PLAYERS;
+    for (var s = 0; s < MAX_PLAYERS; s++) {
+      if (s === hostSlot) continue;
       for (var netId in activePlayerSlots) {
         if (activePlayerSlots[netId] === s) {
           count++;
@@ -2261,6 +2440,7 @@ define([
     p.visualOffsetCol = 0;
     p.visualOffsetRow = 0;
     p.awaitingStartAckUntil = 0;
+    p.hasActiveAckInRound = false;
     p.lastSentTerritoryVersion = 0;
     p.lastFullTerritoryAt = 0;
     p.territoryChangedAt = 0;
@@ -2300,10 +2480,12 @@ define([
   }
 
   function isValidFreeSlot(slotMap, slot) {
+    var hostSlot = mySharedSpawnIndex % MAX_PLAYERS;
     return (
       slot !== undefined &&
-      slot >= 1 &&
-      slot <= 7 &&
+      slot >= 0 &&
+      slot < MAX_PLAYERS &&
+      slot !== hostSlot &&
       !isSlotTakenInMap(slotMap, slot)
     );
   }
@@ -2312,12 +2494,9 @@ define([
     if (isValidFreeSlot(slotMap, preferredSlot)) {
       return preferredSlot;
     }
-    var prev = userSpawnMap[userKey];
-    if (isValidFreeSlot(slotMap, prev)) {
-      return prev;
-    }
-    for (var s = 1; s <= 7; s++) {
-      if (!isSlotTakenInMap(slotMap, s)) return s;
+    var hostSlot = mySharedSpawnIndex % MAX_PLAYERS;
+    for (var s = 0; s < MAX_PLAYERS; s++) {
+      if (s !== hostSlot && !isSlotTakenInMap(slotMap, s)) return s;
     }
     return undefined;
   }
@@ -2333,7 +2512,11 @@ define([
       assignedSlot = 8 + Object.keys(roomUserSlots).length;
     }
     roomUserSlots[joiningUser.networkId] = assignedSlot;
-    if (assignedSlot >= 1 && assignedSlot <= 7) {
+    if (
+      assignedSlot >= 0 &&
+      assignedSlot < MAX_PLAYERS &&
+      assignedSlot !== mySharedSpawnIndex % MAX_PLAYERS
+    ) {
       userSpawnMap[userKey] = assignedSlot;
     }
     return assignedSlot;
@@ -2463,6 +2646,7 @@ define([
   function handleUserLeave(leavingUser) {
     if (leavingUser && leavingUser.networkId) {
       departedPlayers[leavingUser.networkId] = true;
+      removeFromHostOrder(leavingUser.networkId);
       delete admittedInitTokens[leavingUser.networkId];
       delete roomUsers[leavingUser.networkId];
       delete roomUserSlots[leavingUser.networkId];
@@ -2534,7 +2718,7 @@ define([
   }
 
   function handleNetworkMessage(msg, myUserInfo) {
-    if (!msg || !msg.content || isClientBlocked()) return;
+    if (!msg || !msg.content || isExcluded) return;
     var myNetId =
       myUserInfo && myUserInfo.networkId
         ? myUserInfo.networkId
@@ -2631,11 +2815,10 @@ define([
       }
     }
     if (msg.content.action === "update-speed") {
-      if (msg.content.speed !== undefined) {
-        speed = msg.content.speed;
-      }
+      applyAuthoritativeSpeed(msg.content.speed);
       return;
     }
+    if (isClientBlocked()) return;
 
     if (
       msg.content.roundId !== undefined &&
@@ -2677,9 +2860,8 @@ define([
           },
           false,
         );
-        if (!isGameActive && isRestartPending()) {
-          syncUserToCurrentSpawn();
-        }
+        syncUserToCurrentSpawn();
+
         break;
       case "update-spawns":
         var isPreStartSpawns = isInLobbyOrCountdown();
@@ -3019,15 +3201,18 @@ define([
     p.visualOffsetCol = 0;
     p.visualOffsetRow = 0;
     p.awaitingStartAckUntil = 0;
+    p.hasActiveAckInRound = false;
     p.lastSentTerritoryVersion = 0;
     p.lastFullTerritoryAt = 0;
     p.territoryChangedAt = 0;
   }
 
-  function finalizeScheduledStart() {
+  function finalizeScheduledStart(deferBroadcast) {
+    var scheduledAt = restartActivateAt;
     clearRestartSchedule();
     if (isExcluded) return;
     isGameActive = true;
+    markMatchActivated(scheduledAt);
     lastBroadcastTime = 0;
     forEachPlayer(function (p) {
       if (p !== user && p !== ai) {
@@ -3039,19 +3224,20 @@ define([
         p.visualOffsetRow = 0;
       }
     });
-    if (isSharedGameMode() && broadcastUpdateCb) {
+    armHostStartHold(150);
+    if (!deferBroadcast && isSharedGameMode() && broadcastUpdateCb) {
       broadcastUpdateCb();
       lastBroadcastTime = Date.now();
     }
   }
 
-  function checkScheduledActivation() {
+  function checkScheduledActivation(deferBroadcast) {
     if (
       restartActivateAt > 0 &&
       !isExcluded &&
       Date.now() >= restartActivateAt
     ) {
-      finalizeScheduledStart();
+      finalizeScheduledStart(deferBroadcast);
       return true;
     }
     return false;
@@ -3120,21 +3306,50 @@ define([
     if (includeTerritory !== false) {
       payload.territory = p.territory ? Array.from(p.territory) : [];
     }
+    if (isHost && p === user) {
+      payload.gameSpeed = speed;
+    }
     return payload;
   }
 
   var GameMode = {
     setSpeed: function (val) {
+      if (typeof val !== "number" || !isFinite(val) || val <= 0) return;
+      if (
+        isSharedSession &&
+        isHost &&
+        presence &&
+        (isGameActive || isRestartPending())
+      ) {
+        pendingHostSpeed = val;
+        return;
+      }
+      pendingHostSpeed = null;
       speed = val;
     },
+    getSpeed: function () {
+      return speed;
+    },
     onLocalSpeedChange: function (val) {
+      if (typeof val !== "number" || !isFinite(val) || val <= 0) return;
+      if (
+        isSharedSession &&
+        isHost &&
+        presence &&
+        (isGameActive || isRestartPending())
+      ) {
+        pendingHostSpeed = val;
+        return;
+      }
+      pendingHostSpeed = null;
       speed = val;
       if (!isHost || !presence || !messageSender) return;
-      if (speedSyncTimer) clearTimeout(speedSyncTimer);
+      clearSpeedSyncTimer();
       speedSyncTimer = setTimeout(function () {
+        speedSyncTimer = null;
         messageSender({
           action: "update-speed",
-          speed: val,
+          speed: speed,
         });
       }, 150);
     },
@@ -3193,21 +3408,32 @@ define([
     },
     deactivate: function () {
       isGameActive = false;
+      matchActivatedAt = 0;
+      hasTickedSinceActivation = true;
       clearRestartSchedule();
+      clearSpeedSyncTimer();
     },
     tickBackground: function (delta) {
       if (isClientBlocked()) return;
-      checkScheduledActivation();
+      var activatedNow = checkScheduledActivation(true);
       if (!isGameActive) return;
-      var remaining = Math.min(
-        Math.max(delta !== undefined && delta > 0 ? delta : 16.666, 16.666),
-        1000,
-      );
-      while (remaining > 0) {
-        var step = Math.min(50, remaining);
-        updateGame(step);
-        remaining -= step;
+      delta = consumeActivationDelta(delta);
+      if (delta !== undefined && delta <= 0) {
+        if (activatedNow) maybeBroadcastGameState(isSharedGameMode());
+        return;
       }
+      var remaining = Math.min(
+        delta !== undefined && delta > 0 ? delta : 16.666,
+        2000,
+      );
+      var maxStepDelta = getMaxCollisionStepDelta();
+      while (remaining > 0) {
+        var step = Math.min(maxStepDelta, remaining);
+        updateGame(step, true);
+        remaining -= step;
+        if (!isGameActive) break;
+      }
+      maybeBroadcastGameState(isSharedGameMode());
     },
 
     onMouseDown: function (mouseX, mouseY) {
@@ -3514,11 +3740,14 @@ define([
       if (
         !isHost &&
         isSharedSession &&
-        ((hostNetworkId && networkId === hostNetworkId) ||
-          (!hostNetworkId && data.spawnIndex === 0))
+        hostNetworkId &&
+        networkId === hostNetworkId
+
       ) {
-        if (!hostNetworkId && data.spawnIndex === 0) hostNetworkId = networkId;
         lastHostPacketAt = Date.now();
+        if (data.gameSpeed !== undefined) {
+          applyAuthoritativeSpeed(data.gameSpeed);
+        }
       }
       if (data.roundId !== undefined && data.roundId !== currentRoundId) return; // Drop packets from other rounds
       if (isInit) {
@@ -3628,6 +3857,21 @@ define([
       opp.lastNetRow = data.row;
       if (!isInit && data.active !== false) {
         opp.awaitingStartAckUntil = 0;
+        opp.hasActiveAckInRound = true;
+        if (isHost && hostStartHoldUntil > 0) {
+          var allAcked = true;
+          var ackKeys = Object.keys(opponents);
+          for (var akIdx = 0; akIdx < ackKeys.length; akIdx++) {
+            var ackOpp = opponents[ackKeys[akIdx]];
+            if (ackOpp && !ackOpp.isDead && ackOpp.awaitingStartAckUntil > 0) {
+              allAcked = false;
+              break;
+            }
+          }
+          if (allAcked) {
+            releaseHostStartHold(Date.now());
+          }
+        }
       }
       var isRestart = isStaleVersion && isInLobbyOrCountdown();
       var wasPredictedCapture = !!opp.predictedCapture;
@@ -4226,6 +4470,8 @@ define([
         }
         return;
       }
+      clearSpeedSyncTimer();
+      applyPendingHostSpeed();
       if (spawnIndex === undefined) spawnIndex = GameMode.getMySpawnIndex();
       spawnIndex = spawnIndex || 0;
       var spawns = getSpawns();
@@ -4242,6 +4488,8 @@ define([
         if (onOpponentCountChangedCb) onOpponentCountChangedCb(0);
       }
       clearRestartSchedule();
+      matchActivatedAt = 0;
+      hasTickedSinceActivation = true;
       hasMatchStarted = false;
       isGameActive = false;
       deadPlayersInRound = {};
@@ -4254,6 +4502,8 @@ define([
         clearExcludedState();
         return;
       }
+      clearSpeedSyncTimer();
+      applyPendingHostSpeed();
       hasMatchStarted = true;
       if (user && (!user.networkId || user.networkId === "local")) {
         user.networkId = getLocalNetworkId(user.networkId);
@@ -4273,15 +4523,9 @@ define([
       } else {
         clearRestartSchedule();
         isGameActive = true;
+        markMatchActivated();
         lastBroadcastTime = 0;
-        if (isSharedMode && isHost) {
-          var ackUntil = Date.now() + 180;
-          forEachPlayer(function (p) {
-            if (p !== user && p !== ai && !p.isDead && !p.lastPacketAt) {
-              p.awaitingStartAckUntil = ackUntil;
-            }
-          });
-        }
+        armHostStartHold(150);
       }
     },
     getOpponentCount: function () {
@@ -4323,6 +4567,7 @@ define([
       if (isExcluded) {
         clearExcludedState();
         clearRestartSchedule();
+        clearSpeedSyncTimer();
         if (onOpponentCountChangedCb) {
           onOpponentCountChangedCb(0);
         }
@@ -4345,6 +4590,10 @@ define([
       if (l10nObj) l10n = l10nObj;
       if (iconObj) icon = iconObj;
 
+      clearSpeedSyncTimer();
+      pendingHostSpeed = null;
+      hostOrder = [];
+
       if (isHost) {
         hostNetworkId = null;
         lastHostPacketAt = 0;
@@ -4362,6 +4611,7 @@ define([
         isExcluded = false;
         sharedTotalPlayers = 1;
         currentRoundId = 1;
+        ensureHostInOrder();
       } else if (presence) {
         hostNetworkId = null;
         lastHostPacketAt = 0;
@@ -4372,6 +4622,73 @@ define([
         clearExcludedState();
         clearRestartSchedule();
       }
+    },
+    getHostOrder: function () {
+      ensureHostInOrder();
+      return hostOrder.slice();
+    },
+    getNextHostId: function () {
+      return hostOrder.length > 0 ? hostOrder[0] : null;
+    },
+    setHostNetworkId: function (newHostId) {
+      hostNetworkId = newHostId || null;
+      lastHostPacketAt = newHostId ? Date.now() : 0;
+    },
+    promoteToHost: function () {
+      if (!presence || isExcluded) return false;
+      var localNetId = getLocalNetworkId(user ? user.networkId : null);
+      isHost = true;
+      hostNetworkId = null;
+      lastHostPacketAt = 0;
+      admittedInitTokens = {};
+      pendingHostSpeed = null;
+      clearSpeedSyncTimer();
+      if (user && user.spawnIndex !== undefined) {
+        mySharedSpawnIndex = user.spawnIndex;
+      }
+
+      // Rebuild host bookkeeping from live opponents
+      activePlayerSlots = {};
+      activePlayerMeta = {};
+      roomUsers = {};
+      roomUserSlots = {};
+      userSpawnMap = {};
+
+      var oppKeys = Object.keys(opponents);
+      for (var i = 0; i < oppKeys.length; i++) {
+        var nid = oppKeys[i];
+        var opp = opponents[nid];
+        if (!opp || nid === localNetId) continue;
+        var uObj = {
+          networkId: nid,
+          name: opp.name || "Player",
+          colorvalue: {
+            stroke: opp.strokeColor || DEFAULT_OPP_STROKE,
+            fill: opp.fillColor || DEFAULT_OPP_FILL,
+          },
+        };
+        var slot =
+          opp.spawnIndex !== undefined &&
+          isValidFreeSlot(activePlayerSlots, opp.spawnIndex)
+            ? opp.spawnIndex
+            : findAvailableSlot(activePlayerSlots, getRoomUserKey(uObj));
+        if (slot === undefined) continue;
+        opp.spawnIndex = slot;
+        activePlayerSlots[nid] = slot;
+        roomUserSlots[nid] = slot;
+        activePlayerMeta[nid] = {
+          name: uObj.name,
+          strokeColor: uObj.colorvalue.stroke,
+          fillColor: uObj.colorvalue.fill,
+          spawnIndex: slot,
+        };
+        roomUsers[nid] = uObj;
+        userSpawnMap[getRoomUserKey(uObj)] = slot;
+      }
+
+      ensureHostInOrder();
+      sharedTotalPlayers = Math.max(1, getTotalActivePlayers());
+      return true;
     },
     syncRoomUsersToGameMode: function () {
       if (!isHost || !presence) return;
@@ -4390,15 +4707,18 @@ define([
       return Object.keys(roomUsers).length > 0;
     },
     getRoomTotalUsers: function () {
-      return 1 + Object.keys(roomUsers).length;
+      return Math.max(1 + Object.keys(roomUsers).length, hostOrder.length);
     },
     buildRosterContent: function (action, extra) {
+      ensureHostInOrder();
       var content = {
         action: action,
         mode: "game",
         roundId: currentRoundId,
         totalUsers: getTotalActivePlayers(),
         allPlayers: getAllPlayersData(),
+        gameSpeed: speed,
+        hostOrder: hostOrder.slice(),
       };
       if (extra) {
         for (var k in extra) content[k] = extra[k];
@@ -4407,6 +4727,7 @@ define([
     },
     admitGameModeUser: function (targetUser, isFromRequestInit, initToken) {
       if (!isHost || !targetUser || !targetUser.networkId) return null;
+      ensureHostInOrder();
       roomUsers[targetUser.networkId] = targetUser;
       var alreadyActiveSlot = activePlayerSlots[targetUser.networkId];
       var joinerSpawnIndex;
@@ -4491,6 +4812,8 @@ define([
         }
       }
 
+      addToHostOrder(targetUser.networkId);
+      var hostOrderSnapshot = hostOrder.slice();
       var allPlayersSnapshot = getAllPlayersData();
       return {
         initMessage: {
@@ -4501,6 +4824,7 @@ define([
           spawnIndex: joinerSpawnIndex,
           totalUsers: activeSlotCount,
           gameSpeed: speed,
+          hostOrder: hostOrderSnapshot,
           roundId: currentRoundId,
           isGameActive: isGameActive,
           hasMatchStarted: hasMatchStarted,
@@ -4514,6 +4838,8 @@ define([
                 mode: "game",
                 roundId: currentRoundId,
                 totalUsers: activeSlotCount,
+                gameSpeed: speed,
+                hostOrder: hostOrderSnapshot,
                 allPlayers: allPlayersSnapshot,
               }
             : null,
@@ -4521,8 +4847,15 @@ define([
     },
     admitNonGameModeUser: function (targetUser) {
       if (!targetUser || !targetUser.networkId)
-        return { slot: 1, totalUsers: 1, roundId: currentRoundId };
+        return {
+          slot: 1,
+          totalUsers: 1,
+          roundId: currentRoundId,
+          hostOrder: hostOrder.slice(),
+        };
+      ensureHostInOrder();
       roomUsers[targetUser.networkId] = targetUser;
+      addToHostOrder(targetUser.networkId);
       var slot = assignNonGameModeSlot(targetUser);
       var totalUsersCount = 1 + Object.keys(roomUsers).length;
       GameMode.setTotalPlayers(Math.min(8, totalUsersCount));
@@ -4530,6 +4863,7 @@ define([
         slot: slot,
         totalUsers: totalUsersCount,
         roundId: currentRoundId,
+        hostOrder: hostOrder.slice(),
       };
     },
     syncSharedMetadata: function (content, myNetId, isInit) {
@@ -4566,8 +4900,9 @@ define([
           }
         }
       }
-      if (content.gameSpeed !== undefined) {
-        speed = content.gameSpeed;
+      applyAuthoritativeSpeed(content.gameSpeed);
+      if (content.hostOrder) {
+        syncHostOrder(content.hostOrder, isInit);
       }
       if (content.totalUsers !== undefined) {
         GameMode.setTotalPlayers(content.totalUsers);
@@ -4672,8 +5007,8 @@ define([
         if (msg.content.allPlayers) {
           syncOpponentsWithAllPlayers(msg.content.allPlayers, myNetId);
         }
-        // Use a deterministic local Rematch pause so cross device clock skew cannot desync starts
-        GameMode.restart(false, spawnIdx, 350);
+        // Activate synchronously on WebSocket receipt (same as start game) so background tabs never stall on a throttled timer
+        GameMode.restart(false, spawnIdx, 0);
       }
       handleNetworkMessage(msg, myUser);
       return true;

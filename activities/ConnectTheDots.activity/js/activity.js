@@ -360,8 +360,8 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 				runBackgroundTick(true);
 			}
 			if (backgroundTickWorker || backgroundTickTimer) return;
-			var intervalMs = 50;
-			// Use an inline Web Worker heartbeat so hidden or unfocused windows keep ticking at 20Hz instead of 1Hz throttling
+			var intervalMs = 33;
+			// Use an inline Web Worker heartbeat so hidden or unfocused windows keep ticking at 30Hz instead of 1Hz throttling
 			var canUseWorker = (typeof Worker === 'function' && typeof Blob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function');
 			if (canUseWorker) {
 				try {
@@ -419,6 +419,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 		// Handle sharing
 		palette.addEventListener('shared', function () {
 			palette.popDown();
+			if (presence) return;
 			console.log("Want to share");
 			activity.getPresenceObject(function (error, network) {
 				if (error) {
@@ -430,6 +431,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 				network.createSharedActivity('org.sugarlabs.ConnectTheDots', function (groupId) {
 					console.log("Activity shared");
 					isHost = true;
+					hostNetworkId = myUserInfo ? myUserInfo.networkId : null;
 					isGameStarted = false;
 					roomOtherUsers = {};
 					pendingPreInitNotifications = [];
@@ -460,6 +462,32 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 			}
 			if (!isHost && speedButton) {
 				speedButton.style.display = 'none';
+			}
+		}
+
+		function updateHostToolbarAfterPromotion() {
+			if (currentMode !== gameMode) return;
+			if (speedButton) {
+				speedButton.style.display = '';
+			}
+			if (speedPal && speedPal.speedScale && typeof gameMode.getSpeed === 'function') {
+				var sliderVal = Math.max(0, Math.min(100, Math.round((gameMode.getSpeed() - 0.01) / 0.0009)));
+				speedPal.speedScale.value = sliderVal;
+			}
+			if (isGameStarted) {
+				if (playButton) playButton.style.display = 'none';
+				if (restartButton) {
+					restartButton.style.display = '';
+					restartButton.disabled = false;
+					restartButton.style.opacity = 1;
+				}
+			} else {
+				if (restartButton) restartButton.style.display = 'none';
+				if (playButton) {
+					playButton.style.display = '';
+					var oppCount = (typeof gameMode.getOpponentCount === 'function') ? gameMode.getOpponentCount() : 0;
+					onGameModeOpponentCountChanged(oppCount);
+				}
 			}
 		}
 
@@ -524,7 +552,20 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 		function canAcceptHostGameControl(msg) {
 			if (joinExclusionTriggered || (typeof gameMode.isExcluded === 'function' && gameMode.isExcluded())) return false;
 			if (presence && (isHost || !hasReceivedInit)) return false;
-			if (presence && hostNetworkId && (!msg.user || msg.user.networkId !== hostNetworkId)) return false;
+			if (presence && hostNetworkId && (!msg.user || msg.user.networkId !== hostNetworkId)) {
+				if (msg.content && msg.content.hostMigrated && msg.content.previousHostId === hostNetworkId &&
+					msg.user && msg.user.networkId && typeof gameMode.getHostOrder === 'function') {
+					var order = gameMode.getHostOrder();
+					if (order.length >= 2 && order[0] === hostNetworkId && order[1] === msg.user.networkId) {
+						hostNetworkId = msg.user.networkId;
+						if (typeof gameMode.setHostNetworkId === 'function') {
+							gameMode.setHostNetworkId(hostNetworkId);
+						}
+						return true;
+					}
+				}
+				return false;
+			}
 			return true;
 		}
 
@@ -723,7 +764,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 					break;
 				case 'update-speed':
 					if (!canAcceptHostGameControl(msg)) break;
-					if (currentMode === gameMode && typeof gameMode.handleNetworkMessage === 'function') {
+					if (typeof gameMode.handleNetworkMessage === 'function') {
 						gameMode.handleNetworkMessage(msg, myUser);
 					}
 					break;
@@ -744,7 +785,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 				}
 			} else {
 				var nonGameInfo = (typeof gameMode.admitNonGameModeUser === 'function') ?
-					gameMode.admitNonGameModeUser(targetUser) : { slot: 1, totalUsers: 2, roundId: 1 };
+					gameMode.admitNonGameModeUser(targetUser) : { slot: 1, totalUsers: 2, roundId: 1, hostOrder: [] };
 				var nonGameContent = {
 					action: 'init',
 					mode: currentMode === numberMode ? 'number' : 'draw',
@@ -752,6 +793,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 					spawnIndex: nonGameInfo.slot,
 					totalUsers: nonGameInfo.totalUsers,
 					roundId: nonGameInfo.roundId,
+					hostOrder: nonGameInfo.hostOrder,
 					targetNetworkId: targetUser.networkId
 				};
 				if (currentMode === numberMode && typeof currentMode.getSharedState === 'function') {
@@ -769,7 +811,8 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 						action: 'update-spawns',
 						mode: currentMode === numberMode ? 'number' : 'draw',
 						roundId: nonGameInfo.roundId,
-						totalUsers: nonGameInfo.totalUsers
+						totalUsers: nonGameInfo.totalUsers,
+						hostOrder: nonGameInfo.hostOrder
 					});
 				}
 			}
@@ -867,20 +910,51 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 				if (typeof gameMode.handleUserLeave === 'function') {
 					gameMode.handleUserLeave(msg.user);
 				}
+				var wasHostLeaving = (!isHost && hasReceivedInit && hostNetworkId && msg.user.networkId === hostNetworkId);
+				var previousHostId = hostNetworkId;
+				if (wasHostLeaving) {
+					var nextHostId = (typeof gameMode.getNextHostId === 'function') ? gameMode.getNextHostId() : null;
+					if (!nextHostId) {
+						var candidates = Object.keys(roomOtherUsers);
+						if (myNetId) candidates.push(myNetId);
+						candidates.sort();
+						nextHostId = candidates.length > 0 ? candidates[0] : null;
+					}
+					if (nextHostId && myNetId && nextHostId === myNetId) {
+						isHost = true;
+						hostNetworkId = myNetId;
+						if (typeof gameMode.promoteToHost === 'function') {
+							gameMode.promoteToHost();
+						}
+						updateHostToolbarAfterPromotion();
+					} else if (nextHostId) {
+						hostNetworkId = nextHostId;
+						if (typeof gameMode.setHostNetworkId === 'function') {
+							gameMode.setHostNetworkId(nextHostId);
+						}
+					}
+				}
 				if (isHost) {
 					if (currentMode === gameMode) {
-						sendPresenceMessage(gameMode.buildRosterContent('update-spawns'));
+						var migrationExtra = wasHostLeaving ? { hostMigrated: true, previousHostId: previousHostId } : undefined;
+						sendPresenceMessage(gameMode.buildRosterContent('update-spawns', migrationExtra));
 					} else {
 						var totalRemaining = (typeof gameMode.getRoomTotalUsers === 'function') ? gameMode.getRoomTotalUsers() : 1;
 						if (typeof gameMode.setTotalPlayers === 'function') {
 							gameMode.setTotalPlayers(Math.min(8, totalRemaining));
 						}
-						sendPresenceMessage({
+						var nonGameUpdate = {
 							action: 'update-spawns',
 							mode: currentMode === numberMode ? 'number' : 'draw',
 							roundId: (typeof gameMode.getRoundId === 'function') ? gameMode.getRoundId() : 1,
-							totalUsers: totalRemaining
-						});
+							totalUsers: totalRemaining,
+							hostOrder: (typeof gameMode.getHostOrder === 'function') ? gameMode.getHostOrder() : []
+						};
+						if (wasHostLeaving) {
+							nonGameUpdate.hostMigrated = true;
+							nonGameUpdate.previousHostId = previousHostId;
+						}
+						sendPresenceMessage(nonGameUpdate);
 					}
 				}
 			}
@@ -1288,13 +1362,13 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 		var speedPal = new speedPalette.SpeedPalette(speedButton, undefined);
 		if (speedButton) {
 			speedButton.addEventListener('speedChanged', function (e) {
-				if (currentMode === gameMode && typeof gameMode.onLocalSpeedChange === 'function') {
+				if (typeof gameMode.onLocalSpeedChange === 'function') {
 					gameMode.onLocalSpeedChange(e.detail.speed);
 				}
 			});
 		}
 
-		// Handle click on help-button
+		// Handle click on help button
 		var helpButton = document.getElementById("help-button");
 		if (helpButton) {
 			helpButton.addEventListener('click', function (e) {
@@ -1333,7 +1407,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 					gameMode.syncRoomUsersToGameMode();
 					var startTime = Date.now();
 					gameMode.incrementRoundId();
-					currentMode.restart(false, gameMode.getMySpawnIndex());
+					currentMode.restart(false, gameMode.getMySpawnIndex(), 0);
 					isGameStarted = true;
 					sendPresenceMessage(gameMode.buildRosterContent('restart-game', { startTime: startTime }));
 					broadcastUpdate();
