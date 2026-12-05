@@ -972,6 +972,18 @@ define(["sugar-web/activity/activity", "sugar-web/env", "sugar-web/graphics/pale
         var presence = null;
         var isHost = false;
 
+        // These flags describe what is happening on this user's own screen
+        // (a drag in progress, fullscreen), so they must never be shared.
+        var LOCAL_ONLY_KEYS = ['isDraggingWheel', 'isDraggingRing', 'isFullscreen'];
+
+        function removeLocalOnlyKeys(data) {
+            var filtered = Object.assign({}, data);
+            LOCAL_ONLY_KEYS.forEach(function (key) {
+                delete filtered[key];
+            });
+            return filtered;
+        }
+
         function onNetworkDataReceived(msg) {
             if (presence.getUserInfo().networkId === msg.user.networkId) {
                 return; // Ignore own messages
@@ -999,8 +1011,9 @@ define(["sugar-web/activity/activity", "sugar-web/env", "sugar-web/graphics/pale
                         }
                     }
 
-                    // Update local state with network state safely filtered
-                    Object.assign(state, msg.content.data);
+                    // Update local state with network state safely filtered.
+                    // Local-only flags are dropped in case the sender runs an older version.
+                    Object.assign(state, removeLocalOnlyKeys(msg.content.data));
                     updateUI();
                     break;
                 case 'user_won':
@@ -1028,7 +1041,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "sugar-web/graphics/pale
                     user: presence.getUserInfo(),
                     content: {
                         action: 'init',
-                        data: state
+                        data: removeLocalOnlyKeys(state)
                     }
                 });
             }
@@ -1040,7 +1053,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "sugar-web/graphics/pale
                     user: presence.getUserInfo(),
                     content: {
                         action: 'state_update',
-                        data: state
+                        data: removeLocalOnlyKeys(state)
                     }
                 });
             }
