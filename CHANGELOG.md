@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Stopwatch: timer runs slower than real time and stops counting in a background tab #2211
 - Ebook Reader hyperlink is not working in Firefox local #1429
 - Measure: recording date in CSV/PDF export is one month behind #2213
+- Human Body: in a shared Doctor mode, every user sends questions and the leaderboard loses players #2219
 
 ## [2.0.0] - 2026-07-17
 ### Added
