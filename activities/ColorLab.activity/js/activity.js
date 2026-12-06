@@ -999,6 +999,11 @@ define(["sugar-web/activity/activity", "sugar-web/env", "sugar-web/graphics/pale
                         }
                     }
 
+                    // Dragging and fullscreen belong to the sender's screen, keep our own
+                    delete msg.content.data.isDraggingWheel;
+                    delete msg.content.data.isDraggingRing;
+                    delete msg.content.data.isFullscreen;
+
                     // Update local state with network state safely filtered
                     Object.assign(state, msg.content.data);
                     updateUI();
