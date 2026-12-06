@@ -39,6 +39,8 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 		var buddyFill = '#ff2b34';
 		var hasReceivedInit = false;
 		var joinExclusionTriggered = false;
+		var seenRemoteMode = null;
+		var observedOverGameLimit = false;
 		var pendingPreInitNotifications = [];
 		var initRequestTimer = null;
 		var initRequestQuickTimer = null;
@@ -466,6 +468,15 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 		}
 
 		function updateHostToolbarAfterPromotion() {
+			if (currentMode === numberMode) {
+				if (typeof updateLibraryMenu === 'function') {
+					updateLibraryMenu();
+				}
+				if (typeof numberMode.promoteToHost === 'function') {
+					numberMode.promoteToHost();
+				}
+				return;
+			}
 			if (currentMode !== gameMode) return;
 			if (speedButton) {
 				speedButton.style.display = '';
@@ -590,16 +601,27 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 			}
 
 			var isInitialInitAdmission = false;
+			if (!isHost && msg.content && msg.content.mode) {
+				seenRemoteMode = msg.content.mode;
+			}
+			var isGameModeMessage = (msg.content && msg.content.mode === 'game') || seenRemoteMode === 'game';
 			// If joining non-host has not received admission init yet
 			if (!isHost && !hasReceivedInit) {
+				var isValidTargetedGameInit = !!(msg.content && msg.content.action === 'init' &&
+					(!msg.content.targetNetworkId || (myNetId && msg.content.targetNetworkId === myNetId)) &&
+					msg.content.spawnIndex !== undefined && msg.content.spawnIndex < 8);
 				if (msg.user && msg.user.networkId && msg.user.networkId !== myNetId) {
 					roomOtherUsers[msg.user.networkId] = true;
-					if (Object.keys(roomOtherUsers).length >= 8) {
+					if (isGameModeMessage && !isValidTargetedGameInit && Object.keys(roomOtherUsers).length >= 8) {
 						triggerJoinExclusion();
 						return;
 					}
 				}
-				if (msg.content && msg.content.totalUsers !== undefined && msg.content.totalUsers > 8) {
+				if (isGameModeMessage && !isValidTargetedGameInit && observedOverGameLimit) {
+					triggerJoinExclusion();
+					return;
+				}
+				if (isGameModeMessage && !isValidTargetedGameInit && msg.content && msg.content.totalUsers !== undefined && msg.content.totalUsers > 8) {
 					triggerJoinExclusion();
 					return;
 				}
@@ -609,7 +631,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 						// Init targeted at someone else (or our networkId isn't ready yet)
 						return;
 					}
-					if (msg.content.spawnIndex !== undefined && msg.content.spawnIndex >= 8) {
+					if (isGameModeMessage && msg.content.spawnIndex !== undefined && msg.content.spawnIndex >= 8) {
 						triggerJoinExclusion();
 						return;
 					}
@@ -692,6 +714,8 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 							currentMode.startChallenge(msg.content.challengeDuration !== undefined ? msg.content.challengeDuration : 120, true);
 							if (msg.content.challengeScores) currentMode.setChallengeScores(msg.content.challengeScores);
 						}
+					} else if (currentMode === numberMode && msg.content.challengeDuration !== undefined && typeof currentMode.setChallengeDuration === 'function') {
+						currentMode.setChallengeDuration(msg.content.challengeDuration);
 					}
 					break;
 				case 'update':
@@ -778,7 +802,16 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 
 			if (currentMode === gameMode) {
 				var admitRes = (typeof gameMode.admitGameModeUser === 'function') ? gameMode.admitGameModeUser(targetUser, isFromRequestInit, initToken) : null;
-				if (!admitRes) return;
+				if (!admitRes) {
+					sendPresenceMessage({
+						action: 'init',
+						mode: 'game',
+						spawnIndex: 8,
+						totalUsers: 9,
+						targetNetworkId: targetUser.networkId
+					});
+					return;
+				}
 				sendPresenceMessage(admitRes.initMessage);
 				if (admitRes.updateSpawnsMessage) {
 					sendPresenceMessage(admitRes.updateSpawnsMessage);
@@ -894,12 +927,17 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 					}
 				}
 			}
-			if (!isHost && !hasReceivedInit && Object.keys(roomOtherUsers).length >= 8) {
+			if (!isHost && !hasReceivedInit && seenRemoteMode === 'game' && Object.keys(roomOtherUsers).length >= 8) {
 				triggerJoinExclusion();
 				return;
 			}
-			if (msg.move === 1 && msg.user && msg.user.networkId && typeof gameMode.markPlayerJoined === 'function') {
-				gameMode.markPlayerJoined(msg.user.networkId);
+			if (msg.move === 1 && msg.user && msg.user.networkId) {
+				if (typeof gameMode.markPlayerJoined === 'function') {
+					gameMode.markPlayerJoined(msg.user.networkId);
+				}
+				if (typeof numberMode.markPlayerJoined === 'function') {
+					numberMode.markPlayerJoined(msg.user.networkId);
+				}
 			}
 			if (msg.move === 1 && currentMode && typeof currentMode.serialize === 'function') {
 				if (isHost && msg.user.networkId && msg.user.networkId !== myNetId) {
@@ -909,6 +947,9 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 			if (msg.move === -1) {
 				if (typeof gameMode.handleUserLeave === 'function') {
 					gameMode.handleUserLeave(msg.user);
+				}
+				if (typeof numberMode.handleUserLeave === 'function') {
+					numberMode.handleUserLeave(msg.user);
 				}
 				var wasHostLeaving = (!isHost && hasReceivedInit && hostNetworkId && msg.user.networkId === hostNetworkId);
 				var previousHostId = hostNetworkId;
@@ -925,6 +966,9 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 						hostNetworkId = myNetId;
 						if (typeof gameMode.promoteToHost === 'function') {
 							gameMode.promoteToHost();
+						}
+						if (typeof numberMode.promoteToHost === 'function') {
+							numberMode.promoteToHost();
 						}
 						updateHostToolbarAfterPromotion();
 					} else if (nextHostId) {
@@ -1070,11 +1114,13 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 					var checkUsersAndExclude = function (users) {
 						if (!isHost && !hasReceivedInit && Array.isArray(users)) {
 							if (users.length > 8) {
-								triggerJoinExclusion();
+								observedOverGameLimit = true;
+								if (seenRemoteMode === 'game') triggerJoinExclusion();
 							} else if (users.length === 8) {
 								var myId = getMyUserInfo() ? getMyUserInfo().networkId : null;
 								if (myId && !users.some(function (u) { return u && u.networkId === myId; })) {
-									triggerJoinExclusion();
+									observedOverGameLimit = true;
+									if (seenRemoteMode === 'game') triggerJoinExclusion();
 								}
 							}
 						}
@@ -1090,7 +1136,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 						});
 					}
 					setTimeout(function () {
-						if (!isHost && !hasReceivedInit && Object.keys(roomOtherUsers).length >= 8) {
+						if (!isHost && !hasReceivedInit && seenRemoteMode === 'game' && Object.keys(roomOtherUsers).length >= 8) {
 							triggerJoinExclusion();
 						}
 					}, 1000);

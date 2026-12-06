@@ -32,6 +32,115 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 	var isHost = false;
 	var timerPal = null;
 	var isActiveMode = false;
+	var departedChallengeUsers = {};
+
+	function getSharedGroupId() {
+		if (presence && typeof presence.getSharedInfo === 'function') {
+			var info = presence.getSharedInfo();
+			if (info && info.id) return info.id;
+		}
+		if (NumberMode.currentenv && NumberMode.currentenv.sharedId) {
+			return NumberMode.currentenv.sharedId;
+		}
+		return null;
+	}
+
+	function syncTimerPaletteSelection() {
+		if (!timerPal || typeof timerPal.getPalette !== 'function') return;
+		var palEl = timerPal.getPalette();
+		if (!palEl || typeof palEl.querySelectorAll !== 'function') return;
+		var idByDuration = {
+			0: 'no-timer-button',
+			60: 'first-timer-button',
+			120: 'second-timer-button',
+			300: 'third-timer-button'
+		};
+		var targetId = idByDuration[challengeDuration];
+		if (!targetId) return;
+		var buttons = palEl.querySelectorAll('button');
+		for (var i = 0; i < buttons.length; i++) {
+			if (buttons[i].id === targetId) {
+				buttons[i].classList.add('palette-item-selected');
+			} else {
+				buttons[i].classList.remove('palette-item-selected');
+			}
+		}
+	}
+
+	function bindStopGameButton(stopGameBtn) {
+		if (!stopGameBtn) return;
+		stopGameBtn.onclick = function () {
+			if (presence && isHost && challengeActive) {
+				var groupId = getSharedGroupId();
+				if (groupId && typeof presence.sendMessage === 'function') {
+					presence.sendMessage(groupId, {
+						user: presence.getUserInfo(),
+						content: {
+							action: 'stop-shared-game'
+						}
+					});
+				}
+				NumberMode.endChallenge();
+			}
+		};
+	}
+
+	function ensureTimerAndChallengeControls() {
+		if (!timerPal) {
+			var timerButton = document.getElementById("timer-button");
+			if (timerButton) {
+				timerPal = new timerPalette.TimerPalette(timerButton, undefined);
+				timerPal.addEventListener('timer-selected', function (e) {
+					var durations = [0, 60, 120, 300];
+					var duration = durations[e.index];
+					challengeDuration = duration;
+					var endScreen = document.getElementById('end-screen');
+					if (endScreen && endScreen.style.display !== 'none') {
+						// update the duration (wait for Restart)
+					} else {
+						if (presence) {
+							var groupId = getSharedGroupId();
+							if (groupId && typeof presence.sendMessage === 'function') {
+								presence.sendMessage(groupId, {
+									user: presence.getUserInfo(),
+									content: {
+										action: 'timer-selected',
+										duration: duration
+									}
+								});
+							}
+						}
+						NumberMode.startChallenge(duration, false);
+					}
+				});
+			}
+			var btnSeeLeaderboard = document.getElementById('btn-see-leaderboard');
+			if (btnSeeLeaderboard) {
+				btnSeeLeaderboard.addEventListener('click', function () {
+					NumberMode.showLeaderboard(true);
+				});
+			}
+			var btnRestart = document.getElementById('btn-restart-challenge');
+			if (btnRestart) {
+				btnRestart.addEventListener('click', function () {
+					if (presence) {
+						var groupId = getSharedGroupId();
+						if (groupId && typeof presence.sendMessage === 'function') {
+							presence.sendMessage(groupId, {
+								user: presence.getUserInfo(),
+								content: {
+									action: 'restart-challenge',
+									duration: challengeDuration,
+									category: currentCategoryKey
+								}
+							});
+						}
+					}
+					NumberMode.startChallenge(challengeDuration, false);
+				});
+			}
+		}
+	}
 
 	function triggerConfetti() {
 		if (typeof confetti === 'function') {
@@ -1591,9 +1700,9 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 					dots[i].insideClosedFigure = null;
 				}
 				var pts = currentDrawing.points || [];
-				var lastDot = isCreatingFigure
-					? rebuildStrokesFromPlan(currentDrawing)
-					: rebuildStrokesFromPlan(currentDrawing, currentStep);
+				var maxSegs = isCreatingFigure ? (pts.length - 1) : Math.min(currentStep - 1, pts.length - 1);
+				var shouldClose = (isCreatingFigure || isFinished) && currentDrawing.closed;
+				var lastDot = rebuildUserStrokes(pts, maxSegs, shouldClose);
 				if (isFinished) {
 					if (lastDot) {
 						currentDrawing.closePt = lastDot;
@@ -1677,6 +1786,7 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 		initNetwork: function(presenceObj, hostFlag, activityObj) {
 			presence = presenceObj;
 			isHost = hostFlag;
+			departedChallengeUsers = {};
 			NumberMode.activity = activityObj;
 			if (presence) {
 				var viewBtn = document.getElementById('view-button');
@@ -1700,6 +1810,64 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 				}
 			}
 		},
+		promoteToHost: function () {
+			if (!presence) return false;
+			isHost = true;
+			ensureTimerAndChallengeControls();
+			syncTimerPaletteSelection();
+			if (!isActiveMode) return true;
+
+			var libBtn = document.getElementById('library-button');
+			if (libBtn) {
+				libBtn.style.display = '';
+				libBtn.disabled = !!challengeActive;
+			}
+			var timerBtn = document.getElementById('timer-button');
+			if (timerBtn) {
+				timerBtn.style.display = '';
+				timerBtn.disabled = !!challengeActive;
+			}
+			var stopGameBtn = document.getElementById('stop-game-button');
+			if (stopGameBtn) {
+				bindStopGameButton(stopGameBtn);
+				if (challengeActive) {
+					stopGameBtn.style.display = '';
+					stopGameBtn.disabled = false;
+				} else {
+					stopGameBtn.disabled = true;
+				}
+			}
+			var endScreen = document.getElementById('end-screen');
+			var btnRestart = document.getElementById('btn-restart-challenge');
+			if (btnRestart && endScreen && endScreen.style.display !== 'none') {
+				btnRestart.style.display = 'block';
+			}
+			var ldScreen = document.getElementById('leaderboard-screen');
+			if (ldScreen && ldScreen.style.display !== 'none') {
+				NumberMode.showLeaderboard(true);
+			}
+			return true;
+		},
+		markPlayerJoined: function (networkId) {
+			if (networkId) {
+				delete departedChallengeUsers[networkId];
+			}
+		},
+		handleUserLeave: function (leavingUser) {
+			if (leavingUser && leavingUser.networkId) {
+				departedChallengeUsers[leavingUser.networkId] = true;
+			}
+			var ldScreen = document.getElementById('leaderboard-screen');
+			if (isActiveMode && ldScreen && ldScreen.style.display !== 'none') {
+				NumberMode.showLeaderboard(true);
+			}
+		},
+		setChallengeDuration: function (duration) {
+			if (typeof duration === 'number' && duration >= 0) {
+				challengeDuration = duration;
+				syncTimerPaletteSelection();
+			}
+		},
 		activate: function() {
 			isActiveMode = true;
 			if (!isCreatingFigure && view === 'setting') {
@@ -1717,55 +1885,8 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 			}
 			var createCatBtn = document.getElementById('create-category-button');
 			if (createCatBtn) createCatBtn.style.display = (view === 'setting') ? '' : 'none';
-			
-			if (!timerPal) {
-				var timerButton = document.getElementById("timer-button");
-				if (timerButton) {
-					timerPal = new timerPalette.TimerPalette(timerButton, undefined);
-					timerPal.addEventListener('timer-selected', function(e) {
-						var durations = [0, 60, 120, 300];
-						var duration = durations[e.index];
-						challengeDuration = duration;
-						var endScreen = document.getElementById('end-screen');
-						if (endScreen && endScreen.style.display !== 'none') {
-							// update the duration (wait for Restart)
-						} else {
-							if (presence) {
-								presence.sendMessage(presence.getSharedInfo().id, {
-									user: presence.getUserInfo(),
-									content: {
-										action: 'timer-selected',
-										duration: duration
-									}
-								});
-							}
-							NumberMode.startChallenge(duration, false);
-						}
-					});
-				}
-				var btnSeeLeaderboard = document.getElementById('btn-see-leaderboard');
-				if (btnSeeLeaderboard) {
-					btnSeeLeaderboard.addEventListener('click', function() {
-						NumberMode.showLeaderboard(true);
-					});
-				}
-				var btnRestart = document.getElementById('btn-restart-challenge');
-				if (btnRestart) {
-					btnRestart.addEventListener('click', function() {
-						if (presence) {
-							presence.sendMessage(presence.getSharedInfo().id, {
-								user: presence.getUserInfo(),
-								content: {
-									action: 'restart-challenge',
-									duration: challengeDuration,
-									category: currentCategoryKey
-								}
-							});
-						}
-						NumberMode.startChallenge(challengeDuration, false);
-					});
-				}
-			}
+
+			ensureTimerAndChallengeControls();
 		},
 		deactivate: function() {
 			isActiveMode = false;
@@ -1890,6 +2011,7 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 			challengeScores = [];
 			currentChallengeScore = 0;
 			completedFigures = [];
+			departedChallengeUsers = {};
 
 			var display = document.getElementById('timer-display');
 			if (display) display.style.display = 'block';
@@ -1899,17 +2021,7 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 				if (stopGameBtn) {
 					stopGameBtn.style.display = '';
 					stopGameBtn.disabled = false;
-					stopGameBtn.onclick = function() {
-						if (presence && isHost && challengeActive) {
-							presence.sendMessage(presence.getSharedInfo().id, {
-								user: presence.getUserInfo(),
-								content: {
-									action: 'stop-shared-game'
-								}
-							});
-							NumberMode.endChallenge();
-						}
-					};
+					bindStopGameButton(stopGameBtn);
 				}
 			}
 
@@ -1982,13 +2094,16 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 			}
 			
 			if (presence) {
-				presence.sendMessage(presence.getSharedInfo().id, {
-					user: presence.getUserInfo(),
-					content: {
-						action: 'finish-challenge',
-						score: myScore
-					}
-				});
+				var finishGroupId = getSharedGroupId();
+				if (finishGroupId && typeof presence.sendMessage === 'function') {
+					presence.sendMessage(finishGroupId, {
+						user: presence.getUserInfo(),
+						content: {
+							action: 'finish-challenge',
+							score: myScore
+						}
+					});
+				}
 			}
 			NumberMode.showLeaderboard(false);
 		},
@@ -2000,7 +2115,9 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 				var userMap = {};
 				if (users) {
 					for (var i = 0; i < users.length; i++) {
+						if (users[i] && users[i].networkId && !departedChallengeUsers[users[i].networkId]) {
 						userMap[users[i].networkId] = users[i];
+						}
 					}
 				}
 				userMap[localUser.networkId] = localUser;
@@ -2014,8 +2131,10 @@ define(["activity/palettes/timerPalette", "sugar-web/graphics/icon"], function (
 				NumberMode.renderLeaderboard(allUsers, justLeaderboardPopup);
 			};
 
-			if (presence && typeof presence.listSharedActivityUsers === 'function') {
-				presence.listSharedActivityUsers(presence.getSharedInfo().id, function(users) {
+			var sharedGroupId = getSharedGroupId();
+			if (presence && sharedGroupId && typeof presence.listSharedActivityUsers === 'function') {
+				presence.listSharedActivityUsers(sharedGroupId, function(users) {
+
 					processUsers(users);
 				});
 			} else {
