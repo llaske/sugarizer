@@ -239,9 +239,9 @@ define(["sugar-web/datastore"], function (datastore) {
 		}
 		var location = activity.directory+"/index.html?aid="+activity.activityId+"&a="+activity.id;
 		if (objectId != null) {
-			location = location + "&o=" + objectId + "&n="+name;
+			location = location + "&o=" + objectId + "&n=" + encodeURIComponent(name);
 		} else {
-			location = location + "&n=" +activity.name;
+			location = location + "&n=" + encodeURIComponent(activity.name);
 		}
 		if (sharedId) {
 			location = location + "&s=" + sharedId;
