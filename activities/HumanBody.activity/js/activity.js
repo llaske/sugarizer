@@ -937,7 +937,7 @@ define([
 					}
 
 					currentModeIndex = newModeIndex;
-					updateModeText();
+					updateModeText(true);
 
 					// Dispatch event to update settings palette icon
 					document.dispatchEvent(new CustomEvent('mode-changed', {
@@ -1176,7 +1176,7 @@ define([
 				}
 			}
 
-			if (isDoctorActive) {
+			if (isDoctorActive && ifDoctorHost) {
 				if (presence && presence.getSharedInfo() && presence.getSharedInfo().id) {
 					presence.sendMessage(presence.getSharedInfo().id, {
 						user: presence.getUserInfo(),
@@ -1188,14 +1188,13 @@ define([
 						},
 					});
 				}
-				ifDoctorHost = true;
 				startDoctorModePresence();
 			}
 		};
 
 		const modeTextElem = document.getElementById("mode-text");
 
-		function updateModeText() {
+		function updateModeText(fromNetwork) {
 			if (isTourActive && currentModeIndex !== 1) {
 				stopTourMode();
 			}
@@ -1260,7 +1259,10 @@ define([
 
 			// If switching to Doctor mode, start it
 			if (isDoctorActive) {
-				if (presence) {
+				if (fromNetwork) {
+					// The host already sends the questions, only show the scores
+					showLeaderboard();
+				} else if (presence) {
 					showLeaderboard();
 
 					presence.sendMessage(presence.getSharedInfo().id, {
