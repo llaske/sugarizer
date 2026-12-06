@@ -171,7 +171,7 @@ const AboutMe = {
 		},
 
 		nameChanged() {
-			if (this.$refs.nameInput.value == this.username) {
+			if (this.name == this.username) {
 				return false;
 			}
 			return true;
@@ -195,7 +195,7 @@ const AboutMe = {
 		},
 
 		async okClicked() {
-			this.name = this.$refs.nameInput.value;
+			this.name = this.$refs.nameInput.value.trim();
 			const nameChanged = this.nameChanged();
 			if (!nameChanged && this.currentcolor == this.buddycolor) {
 				this.close('about_me');
@@ -203,7 +203,7 @@ const AboutMe = {
 			}
 			// Validate username - check for HTML characters
 			const htmlChars = /[<>&"']/;
-			if (htmlChars.test(this.name)) {
+			if (!this.name || htmlChars.test(this.name)) {
 				this.warning.show = true;
 				this.warning.text = this.$t('InvalidName');
 				return;
