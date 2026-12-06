@@ -1165,7 +1165,9 @@ const Journal = {
 		},
 		async titleEditEnd(entry) {
 			entry.isEditingTitle = false;
-			if (entry.metadata.title?.trim() == this.originalTitle?.trim()) {
+			const newTitle = entry.metadata.title?.trim();
+			if (!newTitle || newTitle == this.originalTitle?.trim()) {
+				entry.metadata.title = this.originalTitle;
 				return;
 			}
 
