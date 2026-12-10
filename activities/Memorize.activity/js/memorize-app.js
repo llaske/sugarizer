@@ -793,6 +793,7 @@ define(["activity/sample-ressources", "activity/palettes/template-palette", "act
 
             MemorizeApp.hasLoadedMultiplayer = true;
 
+            var previousPlayers = MemorizeApp.game.players;
             MemorizeApp.game.players = [];
 
             if (users.length == 1) {
@@ -821,6 +822,12 @@ define(["activity/sample-ressources", "activity/palettes/template-palette", "act
                 if (!found) {
                     var user = users[i];
                     user.score = 0;
+                    for (var k = 0; k < previousPlayers.length; k++) {
+                        if (previousPlayers[k].networkId == user.networkId) {
+                            user.score = previousPlayers[k].score;
+                            break;
+                        }
+                    }
                     user.online = true;
                     MemorizeApp.game.players.push(user);
                 }
