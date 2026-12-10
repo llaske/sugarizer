@@ -1164,14 +1164,21 @@ const Journal = {
 			});
 		},
 		async titleEditEnd(entry) {
+			// Pressing Enter ends the edit and then removes the input, which
+			// fires blur too: only handle the first call, so the entry is
+			// saved and synchronized once
+			if (!entry.isEditingTitle) {
+				return;
+			}
 			entry.isEditingTitle = false;
+			const originalTitle = this.originalTitle;
+			this.originalTitle = null;
 			const newTitle = entry.metadata.title?.trim();
-			if (!newTitle || newTitle == this.originalTitle?.trim()) {
-				entry.metadata.title = this.originalTitle;
+			if (!newTitle || newTitle == originalTitle?.trim()) {
+				entry.metadata.title = originalTitle;
 				return;
 			}
 
-			this.originalTitle = null;
 			const objectId = entry.objectId;
 			// Update local journal
 			const { metadata, text } =
