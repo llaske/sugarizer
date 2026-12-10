@@ -292,38 +292,49 @@ var CalculateApp = {
       "sinh",
       "tanh"
     ];
-    for (var i = 0; i < matchingFunctions.length; i++) {
-      var regex = new RegExp(matchingFunctions[i] + "\\((.+?)\\)", "gi");
-      var results = equation.match(regex);
-      var resultIndex = equation.search(regex);
-      if (results) {
-        for (var j = 0; j < results.length; j++) {
-          if (resultIndex > 0 && equation[resultIndex - 1] === 'a') {
-            if (resultIndex !== 1) {
-              var openParanthesesCount = 1;
-              var numOfCharacters = 0;
-              while (openParanthesesCount) {
-                if (equation[resultIndex + 4 + numOfCharacters] === '(')
-                  openParanthesesCount++;
-                else if (equation[resultIndex + 4 + numOfCharacters] === ')')
-                  openParanthesesCount--;
-                numOfCharacters++;
-              }
-              equation = equation.substr(0, resultIndex - 1) + " ( 180 / " + CalculateApp.data.pi + " * " + equation.substr(resultIndex - 1, 4 + numOfCharacters) + " ) " + equation.substr(resultIndex + 3 + numOfCharacters);
-            } else
-              equation = " 180 / " + CalculateApp.data.pi + " * " + equation.substr(resultIndex - 1);
-          } else {
-            var parenthesisRegex = new RegExp("\\(([^\\)]+)\\)", "gi");
-            var arrayToReplace = parenthesisRegex.exec(results[j]);
-            if (arrayToReplace && arrayToReplace.length >= 2) {
-              equation = equation.replace(arrayToReplace[1], "(" + arrayToReplace[1] + ") * " + CalculateApp.data.pi + " / 180");
-            }
-          }
-          resultIndex = equation.substr(resultIndex + 1).search(regex);
+    var patched = "";
+    var i = 0;
+    while (i < equation.length) {
+      var name = null;
+      for (var k = 0; k < matchingFunctions.length; k++) {
+        if (equation.substr(i, matchingFunctions[k].length + 1).toLowerCase() === matchingFunctions[k] + "(") {
+          name = equation.substr(i, matchingFunctions[k].length);
+          break;
         }
       }
+      if (!name) {
+        patched += equation[i];
+        i++;
+        continue;
+      }
+
+      // Find the parenthesis closing this function call
+      var start = i + name.length + 1;
+      var end = start;
+      var depth = 1;
+      while (end < equation.length && depth > 0) {
+        if (equation[end] === "(") {
+          depth++;
+        } else if (equation[end] === ")") {
+          depth--;
+        }
+        end++;
+      }
+      if (depth !== 0) {
+        return patched + equation.substr(i);
+      }
+
+      var argument = CalculateApp.tryPatchEquation(equation.substring(start, end - 1));
+      if (i > 0 && equation[i - 1].toLowerCase() === "a") {
+        // Inverse function: convert its result from radians to degrees
+        patched = patched.slice(0, -1) + " ( 180 / " + CalculateApp.data.pi + " * " + equation[i - 1] + name + "(" + argument + ") ) ";
+      } else {
+        // Convert the argument from degrees to radians
+        patched += name + "((" + argument + ") * " + CalculateApp.data.pi + " / 180)";
+      }
+      i = end;
     }
-    return equation;
+    return patched;
   },
 
   /* We try to patch the equation to make the graph working on both full mode and light mode */
