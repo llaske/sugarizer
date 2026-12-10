@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Human Body: in a shared Doctor mode, every user sends questions and the leaderboard loses players #2219
 - ColorLab: in a shared activity, other users' color follows their mouse without clicking #2218
 - Opening a Journal entry whose title contains % loads nothing and the Stop button stops working #2223
+- About Me settings accept an empty or spaces-only user name #2225
 
 ## [2.0.0] - 2026-07-17
 ### Added
