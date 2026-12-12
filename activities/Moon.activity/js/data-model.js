@@ -157,20 +157,6 @@ define(function() {
     };
 
 
-    function correct_for_tz_and_dst(date_sec_of_event) {
-        /*
-            Time-zone and/or daylight-saving correction (internal data is UTC).
-        */
-
-        return currOffset;
-        // if (time.daylight === 0 || time.localtime(date_sec_of_event)[8] === 0) {
-        //     /* Time-zone correction */
-        //     return time.timezone;
-        // } else {
-        //     /* Time-zone & daylight saving correction */
-        //     return time.altzone;
-        // }
-    }
 
 
     self.moon_phase_name = function() {
