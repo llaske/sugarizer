@@ -279,51 +279,59 @@ var CalculateApp = {
     }
   },
 
-  /* We try to patch the equation to handle things like degree to radians conversion */
+  /* We try to patch the equation to handle things like degree to radians conversion.
+     The patch is done by position: each trigonometric call is located, its balanced
+     argument is converted once, and the result is rebuilt left to right. Rebuilding
+     by position (instead of replacing argument strings) keeps expressions with
+     several calls, or repeated numbers, correct - e.g. sin(30)+sin(30) or
+     sin(30)^2+cos(30)^2. */
   tryPatchEquation: function(equation) {
     if (CalculateApp.data.isRadian) {
       return equation;
     }
     var matchingFunctions = [
-      "cos",
-      "sin",
-      "tan",
       "cosh",
       "sinh",
-      "tanh"
+      "tanh",
+      "cos",
+      "sin",
+      "tan"
     ];
-    for (var i = 0; i < matchingFunctions.length; i++) {
-      var regex = new RegExp(matchingFunctions[i] + "\\((.+?)\\)", "gi");
-      var results = equation.match(regex);
-      var resultIndex = equation.search(regex);
-      if (results) {
-        for (var j = 0; j < results.length; j++) {
-          if (resultIndex > 0 && equation[resultIndex - 1] === 'a') {
-            if (resultIndex !== 1) {
-              var openParanthesesCount = 1;
-              var numOfCharacters = 0;
-              while (openParanthesesCount) {
-                if (equation[resultIndex + 4 + numOfCharacters] === '(')
-                  openParanthesesCount++;
-                else if (equation[resultIndex + 4 + numOfCharacters] === ')')
-                  openParanthesesCount--;
-                numOfCharacters++;
-              }
-              equation = equation.substr(0, resultIndex - 1) + " ( 180 / " + CalculateApp.data.pi + " * " + equation.substr(resultIndex - 1, 4 + numOfCharacters) + " ) " + equation.substr(resultIndex + 3 + numOfCharacters);
-            } else
-              equation = " 180 / " + CalculateApp.data.pi + " * " + equation.substr(resultIndex - 1);
-          } else {
-            var parenthesisRegex = new RegExp("\\(([^\\)]+)\\)", "gi");
-            var arrayToReplace = parenthesisRegex.exec(results[j]);
-            if (arrayToReplace && arrayToReplace.length >= 2) {
-              equation = equation.replace(arrayToReplace[1], "(" + arrayToReplace[1] + ") * " + CalculateApp.data.pi + " / 180");
-            }
-          }
-          resultIndex = equation.substr(resultIndex + 1).search(regex);
+    var regex = new RegExp("(a?)(" + matchingFunctions.join("|") + ")\\(", "gi");
+    var result = "";
+    var lastIndex = 0;
+    var match;
+    while ((match = regex.exec(equation)) !== null) {
+      var callText = match[0];
+      var isArc = match[1] === "a";
+      var callStart = match.index;
+      var argStart = regex.lastIndex;
+      var openParanthesesCount = 1;
+      var i = argStart;
+      while (i < equation.length && openParanthesesCount > 0) {
+        if (equation[i] === "(") {
+          openParanthesesCount++;
+        } else if (equation[i] === ")") {
+          openParanthesesCount--;
         }
+        i++;
       }
+      if (openParanthesesCount !== 0) {
+        break;
+      }
+      var argEnd = i - 1;
+      var argument = equation.substring(argStart, argEnd);
+      result += equation.substring(lastIndex, callStart);
+      if (isArc) {
+        result += " ( 180 / " + CalculateApp.data.pi + " * " + callText + argument + ") ) ";
+      } else {
+        result += callText + "( " + argument + " ) * " + CalculateApp.data.pi + " / 180 )";
+      }
+      lastIndex = argEnd + 1;
+      regex.lastIndex = argEnd + 1;
     }
-    return equation;
+    result += equation.substring(lastIndex);
+    return result;
   },
 
   /* We try to patch the equation to make the graph working on both full mode and light mode */
