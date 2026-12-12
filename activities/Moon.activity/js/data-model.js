@@ -117,18 +117,18 @@ define(function() {
         self.hours_old = Math.floor((day_with_fraction - self.days_old) * 24);
         self.minutes_old = Math.floor((((day_with_fraction - self.days_old) * 24) - self.hours_old) * 60);
         self.days_until_new_moon = next_new_moon_sec / SECONDS_PER_DAY;
-        self.next_new_moon_date = currDate + next_new_moon_sec - correct_for_tz_and_dst(currDate + next_new_moon_sec);
+        self.next_new_moon_date = currDate + next_new_moon_sec;
         self.days_until_full_moon = next_full_moon_sec / SECONDS_PER_DAY;
-        self.next_full_moon_date = currDate + next_full_moon_sec - correct_for_tz_and_dst(currDate + next_full_moon_sec);
+        self.next_full_moon_date = currDate + next_full_moon_sec;
 
         /* Eclipse information */
         self.next_lunar_eclipse_sec = next_lunar_eclipse_sec_at_time(currDate);
         var next_solar_eclipse_sec = next_solar_eclipse_sec_at_time(currDate);
         self.last_lunar_eclipse_sec = last_lunar_eclipse_sec_at_time(currDate);
         self.days_until_lunar_eclipse = self.next_lunar_eclipse_sec / SECONDS_PER_DAY;
-        self.next_lunar_eclipse_date = currDate + self.next_lunar_eclipse_sec - correct_for_tz_and_dst(currDate + self.next_lunar_eclipse_sec);
+        self.next_lunar_eclipse_date = currDate + self.next_lunar_eclipse_sec;
         self.days_until_solar_eclipse = next_solar_eclipse_sec / SECONDS_PER_DAY;
-        self.next_solar_eclipse_date = currDate + next_solar_eclipse_sec - correct_for_tz_and_dst(currDate + next_solar_eclipse_sec);
+        self.next_solar_eclipse_date = currDate + next_solar_eclipse_sec;
 
         /* Selenographic terminator longitude */
         var selenographic_tmp = 270 + (self.phase_of_moon * 360);
