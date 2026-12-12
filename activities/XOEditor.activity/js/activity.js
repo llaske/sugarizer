@@ -48,7 +48,7 @@ function runactivity(act,xocolor,doc,colors,env,datastore,tutorial){
 	        canvas.width = window.innerWidth;
 	        canvas.height = window.innerHeight-55;
 	        stage.update();
-	        location.reload();
+	        e.stop(function() { location.reload(); });
 	    }
 
 	    e = new Editor(stage,xocolor,doc,colors,act,env,datastore);
@@ -88,6 +88,7 @@ function runactivity(act,xocolor,doc,colors,env,datastore,tutorial){
             canvas.height = window.innerHeight;
             stage = new createjs.Stage(canvas);
             stage.update();
+            e.stop();
             e = new Editor(stage,xocolor,doc,colors,act,env,datastore);
             e.init();
             document.getElementById("unfullscreen-button").style.visibility = "hidden";
