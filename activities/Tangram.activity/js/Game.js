@@ -816,7 +816,8 @@ var Game = {
 
       for (let i = 0; i < vm.puzzles[vm.pNo].targetTans.length; i++) {
         let targetTan = vm.puzzles[vm.pNo].targetTans[i];
-        if (targetTan.tanObj.tanType === tanType) {
+        let usedByOtherTan = vm.tansPlaced.some((target, tanIndex) => target === i && tanIndex !== vm.currentTan);
+        if (targetTan.tanObj.tanType === tanType && !usedByOtherTan) {
           let tmp = 0;
           let targetPoints = [...targetTan.points].sort();
           for (var j = 0; j < targetPoints.length; j++) {
