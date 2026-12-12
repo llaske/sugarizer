@@ -321,6 +321,9 @@ var CalculateApp = {
       }
       var argEnd = i - 1;
       var argument = equation.substring(argStart, argEnd);
+      // Convert nested trigonometric calls inside the argument first (e.g. asin(sin(30))),
+      // then wrap the argument for this call.
+      argument = this.tryPatchEquation(argument);
       result += equation.substring(lastIndex, callStart);
       if (isArc) {
         result += " ( 180 / " + CalculateApp.data.pi + " * " + callText + argument + ") ) ";
