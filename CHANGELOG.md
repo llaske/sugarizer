@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - About Me settings accept an empty or spaces-only user name #2225
 - Memorize: scores reset to zero in a shared game when a third user tries to join #2230
 - Tangram: a puzzle is reported as solved when both big triangles are stacked on the same place #2242
+- Calculate: wrong results in degree mode when a calculation has more than one trigonometric function #2235
 
 ## [2.0.0] - 2026-07-17
 ### Added
