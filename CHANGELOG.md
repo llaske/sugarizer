@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Renaming a Journal entry to an empty title makes it impossible to rename again #2224
 - About Me settings accept an empty or spaces-only user name #2225
 - Memorize: scores reset to zero in a shared game when a third user tries to join #2230
+- Tangram: a puzzle is reported as solved when both big triangles are stacked on the same place #2242
 
 ## [2.0.0] - 2026-07-17
 ### Added
