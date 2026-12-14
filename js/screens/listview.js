@@ -118,9 +118,6 @@ const ListView = {
 		if (container) {
 			container.removeEventListener('scroll', this.onScroll);
 		}
-	},
-
-	beforeUnmount() {
 		if (this.timer) {
 			window.clearTimeout(this.timer);
 		}
