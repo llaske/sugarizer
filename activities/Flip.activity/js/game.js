@@ -130,7 +130,7 @@ function Game(stage,xocolor,doc,datastore,activity,sizepalette){
 	//Solve
 
 	this.solve = function(){
-		if (this.stack.length == 0){
+		if (this.isgameOver || this.stack.length == 0){
 			return;
 		} else {
 			var dot = this.stack.pop();
@@ -169,6 +169,9 @@ function Game(stage,xocolor,doc,datastore,activity,sizepalette){
 	//Save
 
 	this.stop = function(){
+		if (this.isgameOver){
+			this.newGame();
+		}
 		//store stack, dots, startgridwidth, startgridheight
 		var arr = {};
 		arr.stack = this.stack;
