@@ -48,88 +48,88 @@ var app = new Vue({
 		instrument_data: {
 			guitar: {
 				notes: {
-					'E1': 82.4069,
+					'E2': 82.4069,
 					'A2': 110,
-					'D2': 146.832,
-					'G2': 195.998,
+					'D3': 146.832,
+					'G3': 195.998,
 					'B3': 246.942,
-					'E3': 329.628
+					'E4': 329.628
 				}
 			},
 			violin: {
 				notes: {
-					'G2': 195.998,
-					'D3': 293.665,
+					'G3': 195.998,
+					'D4': 293.665,
 					'A4': 440,
-					'E4': 659.255
+					'E5': 659.255
 				}
 			},
 			viola: {
 				notes: {
-					'C2': 130.813,
-					'G2': 195.998,
-					'D3': 293.665,
+					'C3': 130.813,
+					'G3': 195.998,
+					'D4': 293.665,
 					'A4': 440
 				}
 			},
 			cello: {
 				notes: {
-					'C1': 65.4064,
-					'G1': 97.9989,
-					'D2': 146.832,
+					'C2': 65.4064,
+					'G2': 97.9989,
+					'D3': 146.832,
 					'A3': 220
 				}
 			},
 			bass: {
 				notes: {
-					'E0': 41.2034,
+					'E1': 41.2034,
 					'A1': 55,
-					'D1': 73.4162,
-					'G1': 97.9989
+					'D2': 73.4162,
+					'G2': 97.9989
 				}
 			},
 			charango: {
 				notes: {
-					'E3': 329.63,
-					'G3': 392,
+					'E4': 329.63,
+					'G4': 392,
 					'A4': 440,
-					'C4': 523.25,
-					'E4': 659.26
+					'C5': 523.25,
+					'E5': 659.26
 				}
 			},
 			cavaquinho: {
 				notes: {
-					'D3': 293.665,
-					'G3': 391.995,
+					'D4': 293.665,
+					'G4': 391.995,
 					'B4': 493.883,
-					'D4': 587.330
+					'D5': 587.330
 				}
 			},
 			ukulele: {
 				notes: {
-					'C3': 261.626,
-					'E3': 329.628,
-					'G3': 391.995,
+					'C4': 261.626,
+					'E4': 329.628,
+					'G4': 391.995,
 					'A4': 440
 				}
 			},
 			sitar: {
 				notes: {
-					'F2': 174.614,
-					'C2': 130.813,
-					'G2': 195.998,
-					'C1': 65.4064,
-					'G3': 391.995,
-					'C3': 261.626,
-					'C4': 523.251
+					'F3': 174.614,
+					'C3': 130.813,
+					'G3': 195.998,
+					'C2': 65.4064,
+					'G4': 391.995,
+					'C4': 261.626,
+					'C5': 523.251
 				}
 			},
 			mandolin: {
 				notes: {
-					'G2': 195.998,
-					'D3': 293.665,
+					'G3': 195.998,
+					'D4': 293.665,
 					'A4': 440,
-					'E4': 659.255
+					'E5': 659.255
 				}
 			}
 		},
@@ -475,7 +475,7 @@ var app = new Vue({
 				for(var i=0;i<88;i++) {
 					var f = this.A0 * Math.pow(this.TWELTHROOT2, i);
 					if (max_freq_value < f*1.03 && max_freq_value > f*0.97) {
-						label = this.SugarL10n.get(this.notes_arr[i%12]) + parseInt(i/12).toString();
+						label = this.SugarL10n.get(this.notes_arr[i%12]) + (parseInt(i/12) + (i%12 >= 3 ? 1 : 0)).toString();
 						color = 'white';
 						if (max_freq_value < f * 0.98) {
 							label = '♭ ' + label + ' ♭';
@@ -1326,7 +1326,7 @@ var app = new Vue({
 			}
 		},
 		updateFreqInput: function() {
-			var res = this.freq_input_octave * 12 + this.freq_input_note_index;
+			var res = (this.freq_input_octave - (this.freq_input_note_index >= 3 ? 1 : 0)) * 12 + this.freq_input_note_index;
 			var freq = this.A0 * Math.pow(this.TWELTHROOT2, res);
 			document.getElementById("tuning-freq").value = freq.toFixed(3);
 		},
