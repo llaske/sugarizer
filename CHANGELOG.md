@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Calculate: wrong results in degree mode when a calculation has more than one trigonometric function #2235
 - Moon: wrong dates for the next full moon, new moon and eclipses #2236
 - Planets: Saturn's moon count is outdated (shows 146, NASA confirmed 274 in March 2025) #2255
+- Measure: instrument note names are off by one octave (36 of 46 entries, e.g. 82.41 Hz labelled E1 instead of E2) #2256
 
 ## [2.0.0] - 2026-07-17
 ### Added
