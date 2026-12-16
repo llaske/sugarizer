@@ -549,7 +549,6 @@ div[slider] > input[type=range]::-ms-tooltip {
 	background-size: contain;
 	top: 5px;
 	left: 5px;
-	visibility: hidden;
 }
 
 .place-left {

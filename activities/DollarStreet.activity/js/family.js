@@ -162,8 +162,8 @@ var _place_to_export = null;
 function _image_export() {
 	// Get name
 	let place = _place_to_export;
-	let thing = app.$refs.api.getThingByTopic(place.topics[0]);
-	let name = _capitalize(place.place.slug) + " - " + thing.thingName;
+	let thing = app.$refs.api.getThingByTopic(place.topics[0].id);
+	let name = _capitalize(place.place.slug) + " - " + (thing ? (thing.thingName || thing.originPlural) : place.topics[0].name);
 
 	// Get image into a canvas
 	var image = document.getElementById("export-image");
