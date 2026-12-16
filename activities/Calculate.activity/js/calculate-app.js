@@ -65,7 +65,7 @@ var CalculateApp = {
     }
     return {
       resultBase10: CalculateApp.toFixed(result, CalculateApp.data.outputDigits),
-      result: CalculateApp.toFixed(resultBase10, CalculateApp.data.outputDigits)
+      result: CalculateApp.data.outputBase == 10 ? CalculateApp.toFixed(resultBase10, CalculateApp.data.outputDigits) : resultBase10
     };
   },
 
