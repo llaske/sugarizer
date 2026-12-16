@@ -110,13 +110,13 @@ let app = new Vue({
 			if (this.answer == -1) {
 				return this.l10n.stringHelpClickToStart;
 			} else if ((this.paused && this.bounceCount == 0 && Score.innerHTML.length == 0 && this.mode == 'percents') || (this.paused && this.bounceCount == 0 && Score.innerHTML == " " && this.mode == 'percents')) {
-				return this.l10n.stringHelpBounceToPosition + ' ' + Math.floor(this.answer / this.parts * 100) + '%' + ' ' + this.l10n.stringHelpOfTheWay;
+				return this.l10n.stringHelpBounceToPosition + ' ' + Math.round(this.answer / this.parts * 100) + '%' + ' ' + this.l10n.stringHelpOfTheWay;
 			} else if ((this.paused && this.bounceCount == 0 && Score.innerHTML.length == 0) || (this.paused && this.bounceCount == 0 && Score.innerHTML == " ")) {
 				return this.l10n.stringHelpBounceToPosition + ' ' + this.answer + "/" + this.parts + ' ' + this.l10n.stringHelpOfTheWay;
 			} else if (this.paused && this.bounceCount == 0) {
 				return this.l10n.stringHelpGameOver;
 			} else if (this.mode == 'percents') {
-				return this.l10n.stringHelpBounceToPosition + ' ' + Math.floor(this.answer / this.parts * 100) + '%' + ' ' + this.l10n.stringHelpOfTheWay;
+				return this.l10n.stringHelpBounceToPosition + ' ' + Math.round(this.answer / this.parts * 100) + '%' + ' ' + this.l10n.stringHelpOfTheWay;
 			} else {
 				return this.l10n.stringHelpBounceToPosition + ' ' + this.answer + "/" + this.parts + ' ' + this.l10n.stringHelpOfTheWay;
 			}
@@ -429,7 +429,7 @@ let app = new Vue({
 					// To get decimals in percentage
 					// str = Math.round((this.answer/this.parts*100 + Number.EPSILON) * 100) / 100 + '%';
 					// Without decimal
-					str = Math.floor(this.answer / this.parts * 100) + '%';
+					str = Math.round(this.answer / this.parts * 100) + '%';
 
 					// Custom image is set
 					if (this.img.getAttribute('src')[0] == 'd') {
