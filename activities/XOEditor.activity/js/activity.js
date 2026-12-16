@@ -48,7 +48,15 @@ function runactivity(act,xocolor,doc,colors,env,datastore,tutorial){
 	        canvas.width = window.innerWidth;
 	        canvas.height = window.innerHeight-55;
 	        stage.update();
-	        e.stop(function() { location.reload(); });
+	        e.stop(function() {
+	            // Started from the home view, the URL has no entry id: reload into this entry instead of creating a new one
+	            var objectId = act.getDatastoreObject().objectId;
+	            if (objectId && !/[?&]o=/.test(location.search)) {
+	                location.replace(location.pathname + location.search + (location.search ? "&" : "?") + "o=" + encodeURIComponent(objectId) + location.hash);
+	            } else {
+	                location.reload();
+	            }
+	        });
 	    }
 
 	    e = new Editor(stage,xocolor,doc,colors,act,env,datastore);
