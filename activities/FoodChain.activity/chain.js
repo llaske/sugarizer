@@ -66,7 +66,7 @@ FoodChain.randomChain = function(size) {
 		}
 		
 		// Too long, compute randomly a subchain
-		var index = Math.floor(Math.random()*(c.length-size));
+		var index = Math.floor(Math.random()*(c.length-size+1));
 		var newchain = [];
 		for (var j = index; j < index+size ; j++) {
 			newchain.push(c[j]);
