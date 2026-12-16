@@ -534,11 +534,12 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 			if (joinExclusionTriggered) return;
 			if (currentMode === gameMode && typeof gameMode.isExcluded === 'function' && gameMode.isExcluded()) return;
 			if (presence && !isHost && !hasReceivedInit) return;
-			var isChallengeActive = false;
+			var isChallengeOrScoreboard = false;
 			if (currentMode === numberMode && typeof numberMode.getSharedState === 'function') {
-				isChallengeActive = numberMode.getSharedState().challengeActive;
+				var sharedState = numberMode.getSharedState();
+				isChallengeOrScoreboard = !!(sharedState.challengeActive || sharedState.challengeEnded);
 			}
-			if (isChallengeActive) return; // Do not broadcast drawing updates during challenge
+			if (isChallengeOrScoreboard) return; // Do not broadcast drawing updates during challenge or scoreboard
 
 			if (currentMode === numberMode && typeof updateLibraryMenu === 'function') {
 				updateLibraryMenu();
@@ -714,6 +715,11 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 							currentMode.startChallenge(msg.content.challengeDuration !== undefined ? msg.content.challengeDuration : 120, true);
 							if (msg.content.challengeScores) currentMode.setChallengeScores(msg.content.challengeScores);
 						}
+					} else if (msg.content.challengeEnded && currentMode === numberMode && typeof currentMode.applyPostChallengeInit === 'function') {
+						currentMode.applyPostChallengeInit(
+							msg.content.challengeDuration !== undefined ? msg.content.challengeDuration : 120,
+							msg.content.challengeScores
+						);
 					} else if (currentMode === numberMode && msg.content.challengeDuration !== undefined && typeof currentMode.setChallengeDuration === 'function') {
 						currentMode.setChallengeDuration(msg.content.challengeDuration);
 					}
@@ -832,6 +838,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "l10n", "sugar-web/graph
 				if (currentMode === numberMode && typeof currentMode.getSharedState === 'function') {
 					var state = currentMode.getSharedState();
 					nonGameContent.challengeActive = state.challengeActive;
+					nonGameContent.challengeEnded = state.challengeEnded;
 					nonGameContent.challengeRemaining = state.challengeRemaining;
 					nonGameContent.challengeDuration = state.challengeDuration;
 					nonGameContent.challengeScores = state.challengeScores;
