@@ -496,10 +496,8 @@ var ChessGame = {
 
         if (move.flags === 7 || move.flags === 15 || move.flags === 23 || move.flags === 39) {
           this.game_won = true;
-          return;
         } else if ( (!(move.flags & 1<<1 )) && (((move.flags & 1<<0) && (move.flags & 1<<2)   ) || move.flags & (1<<6))) {
           this.game_draw = true;
-          return;
         } else {
           this.game_check = false;
         }
@@ -539,7 +537,7 @@ var ChessGame = {
         $("#canvas").css("background-color", this.currentuser.colorvalue.fill);
         this.updateMoves();
 
-        if (!this.opponentuser) {
+        if (!this.opponentuser && !this.game_won && !this.game_draw) {
           // make random legal move for black
           window.setTimeout(this.makeRandomMove, 250);
         }
@@ -781,12 +779,8 @@ var ChessGame = {
   
       if (move.flags === 7 || move.flags === 15 || move.flags === 23 || move.flags === 39) {
           this.game_won = true;
-          this.board.position(p4_state2fen(this.state, true));
-          return;
       } else if (!(move.flags & 1<<1) && (((move.flags & 1<<0) && move.flags & 1<<2) || move.flags & (1<<6))) {
           this.game_draw = true;
-          this.board.position(p4_state2fen(this.state, true));
-          return;
       } else {
           this.game_check = false;
       }
@@ -835,7 +829,7 @@ var ChessGame = {
           turn: null
       };
   
-      if (!this.opponentuser) {
+      if (!this.opponentuser && !this.game_won && !this.game_draw) {
           window.setTimeout(this.makeRandomMove, 250);
       }
   },

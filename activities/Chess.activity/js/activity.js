@@ -345,6 +345,7 @@ var app = new Vue({
         case 'restart':
           vm.$refs.chessgame.game_won = false;
           vm.$refs.chessgame.game_lost = false;
+          vm.$refs.chessgame.game_draw = false;
           vm.$refs.chessgame.game_check = false;
           vm.$refs.chessgame.timeexpired = false;
           vm.$refs.chessgame.board.start();
