@@ -53,7 +53,7 @@ var Result = {
                         <div>{{ l10n.stringScore }}:</div>
                       </div>
                       <div class="info-block-content info-score-2">
-                        <div>{{ scores[index] }}</div>
+                        <div>{{ pageScores[index] }}</div>
                       </div>
                     </div>
 
@@ -145,6 +145,7 @@ var Result = {
       mySlots: [],
       totalTime: 0,
       timeForEachQuestion: [],
+      pageScores: [],
       currentPage: 1,
       pageCount: 1,
       visibleItemsPerPageCount: 1,
@@ -239,6 +240,7 @@ var Result = {
       vm.bestSlots = [];
       vm.mySlots = [];
       vm.timeForEachQuestion = [];
+      vm.pageScores = [];
 
       var initQno = (vm.currentPage - 1) * vm.visibleItemsPerPageCount;
       var len = vm.qNo + 1 - initQno;
@@ -249,6 +251,7 @@ var Result = {
       for (var i = initQno; i < initQno + len; i++) {
         vm.questionSet.push(vm.questions[i]);
         vm.timeForEachQuestion.push(vm.timeTaken[i]);
+        vm.pageScores.push(vm.scores[i]);
       }
 
       for (var qno = initQno; qno < initQno + len; qno++) {
