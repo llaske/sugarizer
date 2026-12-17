@@ -64,7 +64,7 @@ var Result = {
                       v-bind:strokeColor="strokeColor"
                       v-bind:fillColor="fillColor"
                       v-bind:slots="mySlots[index]"
-                      v-bind:compulsoryOpsForQuestion="compulsoryOpsForEachQuestion[index]"
+                      v-bind:compulsoryOpsForQuestion="pageCompulsoryOps[index]"
                       v-bind:isTargetAcheived="panel.targetNum === mySlots[index][mySlots[index].length-1].res"
                     ></slots-component>
                   </div>
@@ -80,7 +80,7 @@ var Result = {
                     v-bind:strokeColor="strokeColor"
                     v-bind:fillColor="fillColor"
                     v-bind:slots="bestSlots[index]"
-                    v-bind:compulsoryOpsForQuestion="compulsoryOpsForEachQuestion[index]"
+                    v-bind:compulsoryOpsForQuestion="pageCompulsoryOps[index]"
                     isTargetAcheived="true"
                     ></slots-component>
                   </div>
@@ -146,6 +146,7 @@ var Result = {
       totalTime: 0,
       timeForEachQuestion: [],
       pageScores: [],
+      pageCompulsoryOps: [],
       currentPage: 1,
       pageCount: 1,
       visibleItemsPerPageCount: 1,
@@ -241,6 +242,7 @@ var Result = {
       vm.mySlots = [];
       vm.timeForEachQuestion = [];
       vm.pageScores = [];
+      vm.pageCompulsoryOps = [];
 
       var initQno = (vm.currentPage - 1) * vm.visibleItemsPerPageCount;
       var len = vm.qNo + 1 - initQno;
@@ -252,6 +254,7 @@ var Result = {
         vm.questionSet.push(vm.questions[i]);
         vm.timeForEachQuestion.push(vm.timeTaken[i]);
         vm.pageScores.push(vm.scores[i]);
+        vm.pageCompulsoryOps.push(vm.compulsoryOpsForEachQuestion[i] || []);
       }
 
       for (var qno = initQno; qno < initQno + len; qno++) {
