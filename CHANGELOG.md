@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Measure: instrument note names are off by one octave (36 of 46 entries, e.g. 82.41 Hz labelled E1 instead of E2) #2256
 - Calculate: wrong results when the output base is 2, 8 or 16 #2253
 - FractionBounce: percentages are rounded down, 29/100 shows as 28% #2254
+- Vote Activity: TypeError "Assignment to constant variable" in localizeTimestamp #2258
 
 ## [2.0.0] - 2026-07-17
 ### Added
