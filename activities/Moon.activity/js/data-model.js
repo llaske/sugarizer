@@ -319,10 +319,11 @@ define(function() {
 
     function lunation_at_time(now) {
         /*
-            Return lunation number, 0 started on Dec 18, 1922, current data set starts as 2008
+            Return lunation number, 0 started on Dec 18, 1922, current data set starts with
+            the New Moon of Jan 29, 2025 which starts lunation 1263
         */
 
-        self.lunation = 1051;
+        self.lunation = 1262;
         for (var i = 0; i < new_moon_array.length; i++) {
             var date_string = new_moon_array[i];
             var next = Date.parse(date_string.slice(0, -1) + "Z") / 1000;
