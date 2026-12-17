@@ -362,8 +362,12 @@ const app = new Vue({
 			this.createJournalEntry(imgData, metadata, this.SugarL10n.get("exportImage"));
 		},
 		exportAsCsv() {
-			let exportData = this.tabularData;
 			let exportHeader = [this.pref.labels.x, this.pref.labels.y];
+			CSVParser._uniquify(exportHeader);
+			let exportData = this.tabularData.map((row) => ({
+				[exportHeader[0]]: row.x,
+				[exportHeader[1]]: row.y,
+			}));
 			
 			if (this.isCsvFile && this.jsonData && this.jsonData.data && this.jsonData.header) {
 				const xKey = this.pref.labels.x;
