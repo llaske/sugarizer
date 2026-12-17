@@ -183,7 +183,7 @@ const Password ={
 				if (e.target.selectionStart !== e.target.selectionEnd) {
 					var start = e.target.selectionStart;
 					var end = e.target.selectionEnd;
-					this.passwordText = this.passwordText.slice(0, start) + this.passwordText.slice(end);
+					this.passwordText = this.passwordText.slice(0, this._textIndex(start)) + this.passwordText.slice(this._textIndex(end));
 					this.passwordValue = this.passwordValue.slice(0, start) + this.passwordValue.slice(end);
 					this.$refs.password.value = this.passwordValue;
 					this.$refs.password.selectionStart = start;
@@ -205,7 +205,7 @@ const Password ={
 						var start = e.target.selectionStart;
 						var end = e.target.selectionEnd;
 						var newEmoji = String.fromCodePoint(this._convertToEmoji(key));
-						this.passwordText = this.passwordText.slice(0, start) + key + this.passwordText.slice(end);
+						this.passwordText = this.passwordText.slice(0, this._textIndex(start)) + key + this.passwordText.slice(this._textIndex(end));
 						this.passwordValue = this.passwordValue.slice(0, start) + newEmoji + this.passwordValue.slice(end);
 						this.$refs.password.value = this.passwordValue;
 						this.$refs.password.selectionStart = start +  1;
@@ -263,6 +263,10 @@ const Password ={
 				this.category1Index= this.category1Index+10;
 				this.category2Index= this.category1Index+10;
 			}
+		},
+		// Selection indexes count the UTF-16 units of the emojis, not the letters of the password
+		_textIndex(valueIndex) {
+			return Array.from(this.passwordValue.slice(0, valueIndex)).length;
 		},
 		// Convert a char to an emoji code and reversly
 		_convertToEmoji(char) {
