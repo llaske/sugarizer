@@ -22,8 +22,8 @@ define(["sugar-web/datastore"], function(datastore) {
 					((user.server == null && history[i].server == null) ||
 					(user.server && history[i].server && user.server.url == history[i].server.url))
 				) {
-				history[i] = history[history.length-1];
-				history[history.length-1] = user;
+				history.splice(i, 1);
+				history.push(user);
 				datastore.localStorage.setValue('sugar_history', history);
 				content = history;
 				return;
