@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Vote Activity: TypeError "Assignment to constant variable" in localizeTimestamp #2258
 - Chart: "Export as CSV" saves only the header row, every value is lost #2260
 - Moon: the lunation number is about 200 too low #2269
+- First screen: logging in again as an older user reorders the previous users and can drop a recent one #2261
 
 ## [2.0.0] - 2026-07-17
 ### Added
