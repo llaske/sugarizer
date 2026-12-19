@@ -43,7 +43,7 @@
 .btn-see-leaderboard {
   position: absolute;
   bottom: 20px;
-  right: 140px;
+  right: 20px;
   width: 100px;
   height: 100px;
   background-image: url(../icons/leaderboard.svg);
@@ -56,7 +56,7 @@
   box-shadow: 0 4px 8px rgba(0,0,0,0.3);
   cursor: pointer;
   z-index: 1000;
-  transition: transform 0.1s;
+  transition: transform 0.1s, right 0.2s ease;
 }
 
 .btn-restart-challenge {
