@@ -269,7 +269,7 @@ const LoginScreen = {
 					// Validate username - check for HTML characters
 					this.details.name = this.details.name.trim();
 					const htmlChars = /[<>&"']/;
-					if (htmlChars.test(this.details.name)) {
+					if (!this.details.name || htmlChars.test(this.details.name)) {
 						this.warning.show = true;
 						this.warning.text = this.$t("InvalidName");
 						this.isLoading = false;
