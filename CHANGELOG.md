@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Sign up accepts a name made only of spaces #2290
 - ListView: scroll listener on #canvas is never removed #2289
 - Password box, selecting emojis and pressing Backspace or typing removes the wrong letters #2298
+- Tangram Activity: The difficult level bonus is only given on the first puzzle #2297
 
 ## [2.0.0] - 2026-07-17
 ### Added
