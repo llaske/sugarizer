@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - First screen: logging in again as an older user reorders the previous users and can drop a recent one #2261
 - FoodChain: the build game never asks for some food chains #2278
 - Chess: in a shared game, the winning move never reaches the other player #2276
+- Sign up accepts a name made only of spaces #2290
 
 ## [2.0.0] - 2026-07-17
 ### Added
