@@ -1,6 +1,6 @@
 {
-	"PlayerJoin": "{{user}} a rejoint",
-	"PlayerLeave": "{{user}} est parti",
+	"PlayerJoin": "a rejoint",
+	"PlayerLeave": "est parti",
 	"YouWon": "Vous avez gagné",
 	"YouCheck": "Échec",
 	"YouLost": "Vous avez perdu",
