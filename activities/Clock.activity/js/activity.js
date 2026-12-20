@@ -51,6 +51,10 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
                             document.getElementById("simple-clock-button").classList.remove("active");
                             clock.changeFace("nice");
                         }
+                        if(data.speakTime){
+                            document.getElementById("speak-time-button").classList.add("active");
+                            clock.speakTime = true;
+                        }
                         if(data.writeDate){
                             document.getElementById("write-date-button").classList.add("active");
                             clock.changeWriteDate(true);
@@ -222,6 +226,8 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             };
 
             this.writeTime = false;
+            this.speakTime = false;
+            this.lastSpokenMinute = undefined;
             this.writeDate = false;
             this.writeSeconds = true;
             this.setTime = false;
@@ -537,6 +543,7 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             document.getElementById("simple-clock-button").title = l10n_s.get("SimpleClock");
             document.getElementById("nice-clock-button").title = l10n_s.get("NiceClock");
             document.getElementById("write-time-button").title = l10n_s.get("WriteTime");
+            document.getElementById("speak-time-button").title = l10n_s.get("TalkingClock");
             document.getElementById("write-date-button").title = l10n_s.get("WriteDate");
             document.getElementById("write-seconds-button").title = l10n_s.get("WriteSeconds");
             document.getElementById("set-time-button").title = l10n_s.get("SetTime");
@@ -604,6 +611,79 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             }
             this.updateSizes();
             this.drawBackground();
+        }
+
+        // Say the time aloud with the meSpeak voices of the Speak activity
+        var SPEAK_VOICES = ["ca", "cs", "de", "el", "en", "eo", "es", "fi", "fr", "hu", "it", "kn", "la", "lv", "nl", "pl", "pt", "ro", "sk", "sv", "tr", "zh"];
+        var speakConfigLoaded = false;
+        var speakVoice = null;
+
+        Clock.prototype.sayTime = function (hours, minutes) {
+            if (typeof meSpeak === "undefined") {
+                return;
+            }
+            var key = "SayTime";
+            if (minutes == 0) {
+                key = "SayTimeOClock";
+            } else if (minutes < 10) {
+                key = "SayTimeSmallMinutes";
+            }
+            var text = l10n_s.get(key, { hours: hours, minutes: minutes });
+
+            var language = (typeof currentenv !== "undefined" && currentenv && currentenv.user && currentenv.user.language) || navigator.language || "en";
+            language = language.substr(0, 2).toLowerCase();
+            if (SPEAK_VOICES.indexOf(language) == -1) {
+                language = "en";
+            }
+
+            if (!speakConfigLoaded) {
+                speakConfigLoaded = true;
+                meSpeak.loadConfig("../Speak.activity/mespeak_config.json");
+            }
+            meSpeak.stop();
+            var speakWhenReady = function (tries) {
+                // Config is loaded asynchronously with no callback
+                if (!meSpeak.isConfigLoaded()) {
+                    if (tries < 50) {
+                        setTimeout(function () { speakWhenReady(tries + 1); }, 100);
+                    }
+                    return;
+                }
+                meSpeak.speak(text);
+            };
+            if (speakVoice == language) {
+                speakWhenReady(0);
+                return;
+            }
+            meSpeak.loadVoice("../Speak.activity/voices/" + language + ".json", function (success) {
+                if (success) {
+                    speakVoice = language;
+                    speakWhenReady(0);
+                }
+            });
+        }
+
+        Clock.prototype.changeSpeakTime = function (speakTime) {
+            this.speakTime = speakTime;
+            this.lastSpokenMinute = undefined;
+            if (!speakTime) {
+                if (typeof meSpeak !== "undefined") {
+                    meSpeak.stop();
+                }
+                return;
+            }
+            if (this.setTime || this.setTimeGame) {
+                // Say the time shown by the hands, or the time to set in the game
+                if (this.setTime) {
+                    this.writeTimeInSetTime();
+                }
+                var hours = this.timeToBeDisplayed['hours'];
+                if (hours !== undefined) {
+                    this.sayTime(hours, this.timeToBeDisplayed['minutes']);
+                }
+            } else {
+                this.update();
+            }
         }
 
         Clock.prototype.changeWriteDate = function (writeDate) {
@@ -724,6 +804,11 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             );
 
             this.displayDate(date);
+
+            if (this.speakTime && minutes !== this.lastSpokenMinute) {
+                this.lastSpokenMinute = minutes;
+                this.sayTime(displayHours, minutes);
+            }
 
             this.handAngles.hours = Math.PI / 6 * (hours % 12) + Math.PI / 360 * minutes;
             this.handAngles.minutes = Math.PI / 30 * minutes + Math.PI / 1800 * seconds;
@@ -1297,6 +1382,12 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             }
         };
 
+        var speakTimeButton = document.getElementById("speak-time-button");
+        speakTimeButton.onclick = function () {
+            this.classList.toggle('active');
+            clock.changeSpeakTime(this.classList.contains('active'));
+        };
+
         var writeDateButton = document.getElementById("write-date-button");
         writeDateButton.onclick = function () {
               this.classList.toggle('active');
@@ -1369,6 +1460,9 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             clock.handAngles['hours'] = 0;
 
             clock.writeTimeInSetTimeGame();
+            if (clock.speakTime) {
+              clock.sayTime(clock.timeToBeDisplayed['hours'], clock.timeToBeDisplayed['minutes']);
+            }
 
           }
 
@@ -1470,6 +1564,7 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
           var stateObj = {
               face : clock.face,
               writeTime : clock.writeTime,
+              speakTime : clock.speakTime,
               writeDate : clock.writeDate,
               writeSeconds : clock.writeSeconds,
               isSetTime : clock.setTime,

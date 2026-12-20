@@ -64,6 +64,10 @@ canvas {
   background-image: url(../icons/write-time.svg);
 }
 
+#main-toolbar #speak-time-button {
+  background-image: url(../icons/speak-time.svg);
+}
+
 #main-toolbar #write-date-button {
   background-image: url(../icons/write-date.svg);
 }
@@ -251,20 +255,26 @@ canvas {
   }
 }
 
-@media only screen and (max-width: 900px) {
+@media only screen and (max-width: 950px) {
   #main-toolbar #global-time-button {
     display: none;
   }
 }
 
-@media only screen and (max-width: 780px) {
+@media only screen and (max-width: 890px) {
   #show-mins {
     display: none;
   }
 }
 
-@media only screen and (max-width: 720px) {
+@media only screen and (max-width: 770px) {
   #show-am-pm {
+    display: none;
+  }
+}
+
+@media only screen and (max-width: 720px) {
+  #main-toolbar #speak-time-button {
     display: none;
   }
 }
