@@ -218,7 +218,7 @@ var app = new Vue({
       vm.gameOver = null;
       vm.hintNumber = 0;
       vm.hintsUsed = [false, false, false, false, false, false, false];
-      if (!vm.Level) {
+      if (!vm.level) {
         vm.gameLevelBonus = false;
       } else {
         vm.gameLevelBonus = true;
