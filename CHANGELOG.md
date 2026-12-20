@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Chess: in a shared game, the winning move never reaches the other player #2276
 - Sign up accepts a name made only of spaces #2290
 - ListView: scroll listener on #canvas is never removed #2289
+- Password box, selecting emojis and pressing Backspace or typing removes the wrong letters #2298
 
 ## [2.0.0] - 2026-07-17
 ### Added
