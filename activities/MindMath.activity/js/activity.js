@@ -229,7 +229,8 @@ const app = Vue.createApp({
       vm.noOfHintsUsed = [];
 
       var tmp = vm.questions.length - vm.qNo;
-      if (tmp === 10) {
+      // A resumed timer game can start below the usual refill threshold.
+      if (tmp === 10 || (vm.mode === 'timer' && !vm.multiplayer && tmp < 10)) {
         if (vm.multiplayer && !vm.SugarPresence.isHost) {
           //request the questions set maintainer to add questions if it is multiplayer game
           vm.SugarPresence.sendMessage({
