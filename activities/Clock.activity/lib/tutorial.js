@@ -31,6 +31,12 @@ define(["l10n"], function (l10n) {
 				intro: l10n.get("TutoTimeContent")
 			},
 			{
+				element: "#speak-time-button",
+				position: "bottom",
+				title: l10n.get("TutoSpeakTimeTitle"),
+				intro: l10n.get("TutoSpeakTimeContent")
+			},
+			{
 				element: "#write-date-button",
 				position: "bottom",
 				title: l10n.get("TutoDateTitle"),
