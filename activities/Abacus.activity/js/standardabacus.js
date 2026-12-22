@@ -217,7 +217,8 @@ function StandardAbacus(stage,rods,topnumber,factor,bottomnumber,base,colours,st
 	this.updateTextItems = function(){
 		if (this.bottomcolumns.length==rods){
 			var sumarr = [];
-			var total = new window.Fraction(0,1);
+			var totalInt = 0n;
+			var totalFrac = new window.Fraction(0,1);
 			for (var i = 0; i<rods; i++){
 				this.topcolumns[i].updateAges();
 				this.bottomcolumns[i].updateAges();
@@ -240,20 +241,27 @@ function StandardAbacus(stage,rods,topnumber,factor,bottomnumber,base,colours,st
 				var zero = new window.Fraction(0);
 				if (!tempsum.equals(zero)){
 					sumarr.push(tempsum.toFraction(true));
-					total = total.add(tempsum);
+					if (tempsum.d === 1) {
+						totalInt += BigInt(tempsum.n);
+					} else {
+						totalFrac = totalFrac.add(tempsum);
+					}
 				}
 			}
 			var zero = new window.Fraction(0);
-			//console.log(sumarr);
+			var formatTotal = function(){
+				if (totalFrac.equals(zero)) { return totalInt.toString(); }
+				if (totalInt === 0n) { return totalFrac.toFraction(true); }
+				return totalInt.toString() + " " + totalFrac.n + "/" + totalFrac.d;
+			};
 			if (sumarr.length==1){
-				var str = total.toFraction(true);
-				this.answertext.text = str;
-			} else if (!total.equals(zero)){
+				this.answertext.text = formatTotal();
+			} else if (!(totalInt === 0n && totalFrac.equals(zero))){
 				var str = "";
 				for (var i = 0; i<sumarr.length-1; i++){
 					str += sumarr[i]+" + ";
 				}
-				str += sumarr[sumarr.length-1]+" = "+total.toFraction(true);
+				str += sumarr[sumarr.length-1]+" = "+formatTotal();
 				this.answertext.text = str;
 			} else {
 				this.answertext.text = "";
