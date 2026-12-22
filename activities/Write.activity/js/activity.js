@@ -621,13 +621,15 @@ define([
 			if (msg.move === -1) {
 				cursors.removeCursor(msg.user.networkId);
 				humane.log(html + l10n.get("PlayerLeave",{user: userName}));
-				if(msg.user.networkId == connectedPeople[0].networkId){
-					if(connectedPeople[1].networkId == myid){
-						document.getElementById(3).style.display = "inline";
-						document.getElementById(4).style.display = "inline";
-						isHost=true;
+				// The first user still connected becomes the host
+				presence.listSharedActivityUsers(presence.getSharedInfo().id, function(users) {
+					var others = users.filter(function(user) { return user.networkId != msg.user.networkId; });
+					if (!isHost && others.length && others[0].networkId == myid) {
+						document.getElementById("edit-undo").style.display = "inline";
+						document.getElementById("edit-redo").style.display = "inline";
+						isHost = true;
 					}
-				}
+				});
 			}
 		};
 
