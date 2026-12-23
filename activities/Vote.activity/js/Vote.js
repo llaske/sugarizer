@@ -207,6 +207,8 @@ var Vote = {
 			return `url(${n <= this.rating ? this.ratingIcons.selected : this.ratingIcons.unselected})`;
 		},
 		submit() {
+			// Enter key calls it too, even when the submit button is disabled or hidden
+			if (this.activePollStatus != 'running' || this.currentUser.answer != null || !this.submitable) return;
 			switch (this.activePoll.typeVariable) {
 				case 'Text':
 					this.$emit('vote-submitted', this.text);
