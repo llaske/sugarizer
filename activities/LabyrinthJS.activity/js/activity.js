@@ -663,10 +663,10 @@ define(["sugar-web/activity/activity", "l10n", "sugar-web/datastore", "sugar-web
 			var currentState = getGraph();
 			if (stateLength < maxHistory) stateHistory.push(currentState);
 			else {
-				for (var i = 0 ; i < stateLength-1 ; i++) {
+				for (var i = 0 ; i < stateLength ; i++) {
 					stateHistory[i] = stateHistory[i+1];
 				}
-				stateHistory[stateLength-1] = currentState;
+				stateHistory[stateLength] = currentState;
 			}
 			stateIndex = stateHistory.length - 1;
 			if (isShared && !fromNetwork) {
