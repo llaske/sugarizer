@@ -310,46 +310,16 @@ define([
 		function rebaseDeltas(stickmanId, removedFrameIndex) {
 			if (!deltaFrames[stickmanId] || removedFrameIndex <= 0) return;
 
-			const getTotalFrameCount = (id) => {
-				if (!baseFrames[id]) return 0;
-				return 1 + (deltaFrames[id] ? deltaFrames[id].length : 0);
-			};
-
-			if (removedFrameIndex === 1) {
-				// Removing second frame - need to update base frame and recompute all deltas
-				const newBaseFrame = reconstructFrameFromDeltas(stickmanId, 1);
-				if (newBaseFrame) {
-					baseFrames[stickmanId] = newBaseFrame.joints;
-
-					// Recompute all deltas relative to new base
-					const newDeltas = [];
-					for (let i = 2; i < getTotalFrameCount(stickmanId); i++) {
-						const frame = reconstructFrameFromDeltas(stickmanId, i);
-						if (frame) {
-							const delta = calculateDeltas(frame.joints, baseFrames[stickmanId]);
-							if (delta) newDeltas.push(delta);
-						}
-					}
-					deltaFrames[stickmanId] = newDeltas;
-				}
-			} else {
-				// Remove delta frame and recompute subsequent deltas
-				const originalDeltas = [...deltaFrames[stickmanId]];
-				deltaFrames[stickmanId].splice(removedFrameIndex - 1, 1);
-
-				// Recompute deltas for frames after the removed one
-				for (let i = removedFrameIndex - 1; i < deltaFrames[stickmanId].length; i++) {
-					const currentFrame = reconstructFrameFromDeltas(stickmanId, i + 1);
-					const previousFrame = reconstructFrameFromDeltas(stickmanId, i);
-
-					if (currentFrame && previousFrame) {
-						const newDelta = calculateDeltas(currentFrame.joints, previousFrame.joints);
-						if (newDelta) {
-							deltaFrames[stickmanId][i] = newDelta;
-						}
-					}
+			// Rebuild the remaining frames before changing any delta
+			const frames = [];
+			for (let i = 0; i <= deltaFrames[stickmanId].length; i++) {
+				if (i !== removedFrameIndex) {
+					frames.push(reconstructFrameFromDeltas(stickmanId, i).joints);
 				}
 			}
+
+			// Recompute each delta from the frame that is now before it
+			deltaFrames[stickmanId] = frames.slice(1).map((joints, i) => calculateDeltas(joints, frames[i]));
 		}
 
 		// INITIALIZATION FUNCTIONS
