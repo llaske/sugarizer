@@ -42,7 +42,7 @@ var planets = [
   {
     "name": "Jupiter",
     "type": "Gas Giant",
-    "moons": "95",
+    "moons": "115",
     "mass": "1,898,130,000,000,000,000,000,000,000 kg",
     "year": "4,333",
     "temperature": "-110&#176;C",
@@ -62,7 +62,7 @@ var planets = [
   {
     "name": "Uranus",
     "type": "Ice Giant",
-    "moons": "28",
+    "moons": "29",
     "mass": "86,810,300,000,000,000,000,000,000 kg",
     "year": "30,687",
     "temperature": "-195&#176;C",

@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - MindMath: result screen shows question 1's score and compulsory operators on every page #2265
 - ColorMyWorld: resizing the window undoes the coloring done since the entry was reopened #2303
 - Calligra: the next letter button shows letters deleted from the template #2309
+- Planets: Jupiter and Uranus moon counts are outdated #2299
 
 ## [2.0.0] - 2026-07-17
 ### Added
