@@ -157,7 +157,7 @@ define([], function() {
 					data.server = server;
 					sugarizer.modules.settings.setUser(data);
 					resolve(data);
-				});
+				}, reject);
 			}, (error) => {
 				reject(error);
 			});
@@ -188,7 +188,7 @@ define([], function() {
 					data.server = server;
 					sugarizer.modules.settings.setUser(data);
 					resolve(data);
-				});
+				}, reject);
 			}, (error) => {
 				reject(error);
 			});
