@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Tangram Activity: The difficult level bonus is only given on the first puzzle #2297
 - Abacus: totals are wrong on full boards — base-20 shows a value larger than the abacus can physically represent #2264
 - MindMath: result screen shows question 1's score and compulsory operators on every page #2265
+- ColorMyWorld: resizing the window undoes the coloring done since the entry was reopened #2303
 
 ## [2.0.0] - 2026-07-17
 ### Added
