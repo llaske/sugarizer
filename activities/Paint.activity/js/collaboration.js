@@ -205,10 +205,15 @@ define(["sugar-web/env", "l10n"], function (env, l10n) {
   }
 
   function handleToDataURL(msg) {
-    PaintApp.clearCanvas();
-    img = new Image();
+    var img = new Image();
     img.onload = function() {
-      PaintApp.elements.canvas.getContext('2d').drawImage(img, 0, 0, msg.content.data.width, msg.content.data.height);
+      var canvas = PaintApp.elements.canvas;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, parseInt(canvas.style.width), parseInt(canvas.style.height));
+      ctx.drawImage(img, 0, 0, msg.content.data.width, msg.content.data.height);
+      /* Save only once the image is drawn, else a blank page goes in the undo history */
+      PaintApp.saveCanvas();
     };
     img.src = decompress(msg.content.data.src);
 
