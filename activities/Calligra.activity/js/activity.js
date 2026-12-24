@@ -224,7 +224,7 @@ var app = new Vue({
 				index = 0;
 			}
 			var next = vm.currentTemplate.images[index];
-			if (next.visible === false) {
+			if (next.visible === false || next.delete) {
 				return vm.nextItem(next);
 			}
 			return next;
