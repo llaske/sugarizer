@@ -114,11 +114,19 @@ function Editor(stage,xocol,doc,colors,activity,env,datastore,forcereload){
 		}
 	}
 
-	this.stop = function(){
+	this.stop = function(callback){
+		if (!this.xo) {
+			// Not loaded yet: saving now would overwrite stored dots with an empty list
+			if (callback) callback();
+			return;
+		}
 		var arr = [];
 		var temparr = {};
 		temparr.x = this.width;
 		temparr.y = this.height;
+		temparr.fill = this.xo.fill;
+		temparr.stroke = this.xo.stroke;
+		temparr.num = this.xo.colnumber;
 		arr.push(temparr);
 		for (var i in this.dots){
 			temparr = {};
@@ -139,6 +147,7 @@ function Editor(stage,xocol,doc,colors,activity,env,datastore,forcereload){
 			else {
 				console.log("write failed.");
 			}
+			if (callback) callback();
 		});
 	}
 
@@ -180,7 +189,12 @@ function Editor(stage,xocol,doc,colors,activity,env,datastore,forcereload){
 		this.calczones();
 
 		var cnum = settings;
-		var xo = new XOMan(colors.fill,colors.stroke,this,cnum.color);
+		var xo;
+		if (isdata && data[0].fill) {
+			xo = new XOMan(data[0].fill,data[0].stroke,this,data[0].num);
+		} else {
+			xo = new XOMan(colors.fill,colors.stroke,this,cnum.color);
+		}
 		xo.init();
 		this.xo = xo;
 
