@@ -13,6 +13,12 @@ define(["l10n"], function (l10n) {
 				title: l10n.get("TutoCanvasTitle"),
 				intro: l10n.get("TutoCanvasContent")
 			},
+			{
+				element: "#network-button",
+				position: "bottom",
+				title: l10n.get("TutoNetworkTitle"),
+				intro: l10n.get("TutoNetworkContent")
+			},
       {
         element: "#maze-size-decrease",
         position: "bottom",
@@ -25,12 +31,6 @@ define(["l10n"], function (l10n) {
         title: l10n.get("TutoIncreaseMazeSizeTitle"),
         intro: l10n.get("TutoIncreaseMazeSizeContent"),
       },
-			{
-				element: "#network-button",
-				position: "bottom",
-				title: l10n.get("TutoNetworkTitle"),
-				intro: l10n.get("TutoNetworkContent")
-			},
 			{
 				element: "#restart-button",
 				position: "bottom",
