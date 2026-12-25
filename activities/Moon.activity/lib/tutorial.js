@@ -14,6 +14,18 @@ define(["l10n"], function (l10n) {
 				intro: l10n.get("TutoActivityButtonContent"),
 			},
 			{
+				element: "#add-button",
+				position: "bottom",
+				title: l10n.get("TutoAddTitle"),
+				intro: l10n.get("TutoAddContent"),
+			},
+			{
+				element: "#minus-button",
+				position: "bottom",
+				title: l10n.get("TutoMinusTitle"),
+				intro: l10n.get("TutoMinusContent"),
+			},
+			{
 				element: "#toggle-grid-button",
 				position: "bottom",
 				title: l10n.get("TutoToggleGridButtonTitle"),

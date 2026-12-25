@@ -29,6 +29,7 @@ define(['activity/data-model', 'activity/draw', 'l10n', 'sugar-web/env', 'sugar-
 
     var IMAGE_SIZE, HALF_SIZE, updateTimeout;
     var showGrid, showSouth;
+    var dayOffset = 0; // Days between today and the day displayed
 
     // Switch to full screen when the full screen button is pressed
     document.getElementById("fullscreen-button").addEventListener('click', function() {
@@ -147,17 +148,42 @@ define(['activity/data-model', 'activity/draw', 'l10n', 'sugar-web/env', 'sugar-
     }
 
 
+    function getDisplayedDate(offset) {
+        /*
+            Current time, moved by a number of days
+        */
+
+        var date = new Date();
+        date.setDate(date.getDate() + offset);
+        return date;
+    }
+
+
+    function changeDay(days) {
+        /*
+            Show the moon some days later or earlier,
+            within the dates covered by the moon data.
+        */
+
+        if (DataModel.is_date_covered(getDisplayedDate(dayOffset + days))) {
+            dayOffset += days;
+            updateView();
+        }
+    }
+
+
     function updateInfo() {
         /*
             Update moon data and
             render updated information as HTML
         */
 
-        DataModel.update_moon_calculations();
+        var displayedDate = getDisplayedDate(dayOffset);
+        DataModel.update_moon_calculations(displayedDate);
 
         var infoParts = {};
         var keys = [
-            'moonInfo',
+            dayOffset === 0 ? 'moonInfo' : 'moonInfoOtherDay',
             'phase',
             'julian',
             'age',
@@ -171,7 +197,7 @@ define(['activity/data-model', 'activity/draw', 'l10n', 'sugar-web/env', 'sugar-
         ];
 
         infoParts[_(keys[0])] = [
-            formatDate()
+            formatDate(displayedDate.getTime() / 1000)
         ];
 
         infoParts[_(keys[1])] = [
@@ -246,6 +272,8 @@ define(['activity/data-model', 'activity/draw', 'l10n', 'sugar-web/env', 'sugar-
         infoHTML = infoHTML.join('');
         document.querySelector('#panel-left').innerHTML = infoHTML;
 
+		 document.getElementById("add-button").title = _('AddDay');
+		 document.getElementById("minus-button").title = _('MinusDay');
 		 document.getElementById("toggle-grid-button").title = _('ToggleGrid');
 		 document.getElementById("toggle-hemisphere-button").title = _('ToggleHemisphere');
 		 document.getElementById("save-image-button").title = _('SaveImage');
@@ -262,6 +290,12 @@ define(['activity/data-model', 'activity/draw', 'l10n', 'sugar-web/env', 'sugar-
             updateView();
         });
 
+        document.querySelector('#add-button').addEventListener('click', function() {
+            changeDay(1);
+        });
+        document.querySelector('#minus-button').addEventListener('click', function() {
+            changeDay(-1);
+        });
         toggleGridBtn.addEventListener('click', toggleGrid);
         toggleHemisphereBtn.addEventListener('click', toggleHemisphere);
         document.querySelector('#save-image-button').addEventListener('click', saveImage);
