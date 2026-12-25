@@ -19,6 +19,18 @@ define(["l10n"], function (l10n) {
 				title: l10n.get("TutoNetworkTitle"),
 				intro: l10n.get("TutoNetworkContent")
 			},
+      {
+        element: "#maze-size-decrease",
+        position: "bottom",
+        title: l10n.get("TutoDecreaseMazeSizeTitle"),
+        intro: l10n.get("TutoDecreaseMazeSizeContent"),
+      },
+      {
+        element: "#maze-size-increase",
+        position: "bottom",
+        title: l10n.get("TutoIncreaseMazeSizeTitle"),
+        intro: l10n.get("TutoIncreaseMazeSizeContent"),
+      },
 			{
 				element: "#restart-button",
 				position: "bottom",

@@ -654,7 +654,26 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
 
         }
         runLevel();
+ 
+        // Decrease Maze Size Button
+        var decreaseMazeSize = document.getElementById("maze-size-decrease");
+        decreaseMazeSize.addEventListener("click", function (e) {
+          if (gameSize > 60) {
+            gameSize /= 1.2;
+            dirtyCells = [];
+          }
+          runLevel(); // if size is already 60 then it will just act like a restartButton
+        });
 
+        // Increase Maze Size Button
+        var increaseMazeSize = document.getElementById("maze-size-increase");
+        increaseMazeSize.addEventListener("click", function (e) {
+          gameSize *= 1.2;
+          dirtyCells = [];
+          runLevel();
+        });
+
+        // restartButton
         var restartButton = document.getElementById('restart-button');
         restartButton.addEventListener('click', function(e) {
             gameSize = 60;

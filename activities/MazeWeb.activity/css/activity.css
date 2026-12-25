@@ -12,6 +12,14 @@ body {
   background-image: url(../lib/sugar-web/graphics/icons/actions/zoom-home.svg);
 }
 
+#main-toolbar #maze-size-decrease {
+  background-image: url(../icons/maze-size-decrease.svg);
+}
+
+#main-toolbar #maze-size-increase{
+  background-image: url(../icons/maze-size-increase.svg);
+}
+
 #main-toolbar #restart-button {
   background-image: url(../icons/restart-game.svg);
 }
