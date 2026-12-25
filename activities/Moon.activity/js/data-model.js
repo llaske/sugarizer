@@ -78,12 +78,25 @@ define(function() {
      
 
 
-    self.update_moon_calculations = function() {
+    self.is_date_covered = function(date) {
+        /*
+            Return true if the arrays contain all the data needed for this date:
+            a previous new moon, and a next lunar and solar eclipse.
+        */
+
+        var time = date.getTime() / 1000;
+        return last_new_moon_sec_at_time(time) >= 0 &&
+            next_lunar_eclipse_sec_at_time(time) !== -1 &&
+            next_solar_eclipse_sec_at_time(time) !== -1;
+    };
+
+
+    self.update_moon_calculations = function(date) {
         /*
             Generate all Moon data ready for display.
         */
 
-        var currDate = (new Date().getTime()) / 1000;
+        var currDate = date.getTime() / 1000;
 
         var SECONDS_PER_DAY = 86400;
         var last_new_moon_sec = last_new_moon_sec_at_time(currDate);
