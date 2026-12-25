@@ -67,6 +67,7 @@ const app = Vue.createApp({
       redoStack: [],
       next: [],
       noOfHintsUsed: [],
+      extensionRequestPending: false,
       playersAll: [],
       connectedPlayers: [], //connectedPlayers[0] will be the host in multiplayer game
       playersPlaying: [],
@@ -364,6 +365,7 @@ const app = Vue.createApp({
 
     generateQuestionSet: function() {
       var vm = this;
+      vm.extensionRequestPending = false;
       if (vm.mode === 'non-timer') {
         vm.questions = vm.questionsGenerator.generate(vm.level, 1);
       } else {
@@ -567,7 +569,12 @@ const app = Vue.createApp({
     extendQuestionSet: function() {
       var vm = this;
       if (vm.multiplayer && !vm.SugarPresence.isHost) {
-        //request the questions set maintainer to add questions if it is multiplayer game
+        //request the questions set maintainer to add questions if it is multiplayer game,
+        //keeping at most one request in flight while waiting for the host's response
+        if (vm.extensionRequestPending) {
+          return;
+        }
+        vm.extensionRequestPending = true;
         vm.SugarPresence.sendMessage({
           user: this.SugarPresence.getUserInfo(),
           content: {
@@ -1081,6 +1088,7 @@ const app = Vue.createApp({
         case 'update-questions':
           var data = msg.content.data;
           vm.questions = data.questions;
+          vm.extensionRequestPending = false;
           break;
       }
     },
