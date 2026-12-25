@@ -581,7 +581,8 @@ define([
 
 		};
 
-		var onNetworkUserChanged = function(msg) {
+		// The host sends the document to the users who don't have it yet
+		var sendDocument = function() {
 			if (isHost) {
 				var data = editor.getContents();
 				var range = editor.getSelection();
@@ -597,6 +598,10 @@ define([
 				});
 				mycursor.range = null;
 			}
+		};
+
+		var onNetworkUserChanged = function(msg) {
+			sendDocument();
 			if(!myid){
 				myid = msg.user.networkId;
 			}
@@ -621,15 +626,19 @@ define([
 			if (msg.move === -1) {
 				cursors.removeCursor(msg.user.networkId);
 				humane.log(html + l10n.get("PlayerLeave",{user: userName}));
-				// The first user still connected becomes the host
-				presence.listSharedActivityUsers(presence.getSharedInfo().id, function(users) {
-					var others = users.filter(function(user) { return user.networkId != msg.user.networkId; });
-					if (!isHost && others.length && others[0].networkId == myid) {
-						document.getElementById("edit-undo").style.display = "inline";
-						document.getElementById("edit-redo").style.display = "inline";
+				// The first user still connected becomes the host (the list received when joining is enough, new users come after me)
+				if (!isHost) {
+					var group = presence.getSharedInfo();
+					group.users = group.users.filter(function(id) { return id != msg.user.networkId; });
+					if (group.users[0] == myid) {
+						// Let the css decide, there is no room for them on small screens
+						document.getElementById("edit-undo").style.display = "";
+						document.getElementById("edit-redo").style.display = "";
 						isHost = true;
+						// Someone could have joined while there was no host
+						sendDocument();
 					}
-				});
+				}
 			}
 		};
 
