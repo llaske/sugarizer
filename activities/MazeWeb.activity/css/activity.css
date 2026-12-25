@@ -16,6 +16,14 @@ body {
   background-image: url(../icons/restart-game.svg);
 }
 
+#main-toolbar #easier-button {
+  background-image: url(../icons/create-easier.svg);
+}
+
+#main-toolbar #harder-button {
+  background-image: url(../icons/create-harder.svg);
+}
+
 #private-button {
   background-image: url(../lib/sugar-web/graphics/icons/actions/zoom-home.svg);
   width: 47px;
@@ -48,6 +56,21 @@ body {
 
 #main-toolbar #help-button {
   background-image: url(../icons/help.svg);
+}
+
+/* Keep all the buttons on one line on small screens */
+@media only screen and (max-width: 550px) {
+  #main-toolbar {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  #main-toolbar .toolbutton {
+    width: calc(12.5vw - 6px);
+    max-width: 47px;
+    margin-left: 1px;
+    margin-right: 1px;
+  }
 }
 
 #fullscreen-button {

@@ -152,7 +152,10 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
         var players = {};
         var winner;
 
-        var gameSize = 60;
+        var FIRST_LEVEL_SIZE = 60;
+        var LEVEL_RATIO = 1.2;
+        var MIN_CELL_SIZE = 20; // in pixels, to keep the paths easy to see
+        var gameSize = FIRST_LEVEL_SIZE;
 
         var levelStatus;
         var levelTransitionRadius;
@@ -487,7 +490,7 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
         }
 
         var nextLevel = function () {
-            gameSize *= 1.2;
+            gameSize *= LEVEL_RATIO;
             dirtyCells = [];
             runLevel();
         }
@@ -657,9 +660,40 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
 
         var restartButton = document.getElementById('restart-button');
         restartButton.addEventListener('click', function(e) {
-            gameSize = 60;
+            gameSize = FIRST_LEVEL_SIZE;
             dirtyCells = [];
             runLevel();
+        });
+
+        // Create a new maze with another size, like in the Sugar version
+        var changeLevel = function (newSize) {
+            if (levelStatus == 'transition') {
+                return;
+            }
+            for (control in players) {
+                players[control].stop();
+            }
+            // Animations still running would draw cells of the previous maze
+            TWEEN.removeAll();
+            gameSize = newSize;
+            dirtyCells = [];
+            runLevel();
+        }
+
+        var easierButton = document.getElementById('easier-button');
+        easierButton.addEventListener('click', function(e) {
+            changeLevel(Math.max(gameSize / LEVEL_RATIO, FIRST_LEVEL_SIZE));
+        });
+
+        var harderButton = document.getElementById('harder-button');
+        harderButton.addEventListener('click', function(e) {
+            var maxSize = canvasWidth * canvasHeight / (MIN_CELL_SIZE * MIN_CELL_SIZE);
+            changeLevel(Math.max(gameSize, Math.min(gameSize * LEVEL_RATIO, maxSize)));
+        });
+
+        window.addEventListener("localized", function() {
+            easierButton.title = l10n.get("EasierLevel");
+            harderButton.title = l10n.get("HarderLevel");
         });
 
         // Launch tutorial
