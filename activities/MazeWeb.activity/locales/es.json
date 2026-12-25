@@ -11,7 +11,11 @@
 	"TutoExplainContent": "Bienvenido a la actividad \"Laberinto\". Como su nombre indica, en \"Laberinto\" el alumno tendrá que recorrer los pasillos de un laberinto hasta encontrar una salida. Cada nuevo laberinto será más grande y difícil que el anterior",
 	"TutoNetworkTitle": "Compartir en red",
 	"TutoNetworkContent": "Haz clic aquí y comparte tu actividad para que otros usuarios conectados puedan jugar contigo",
-	"TutoRestartTitle": "Reiniciar",
+  "TutoDecreaseMazeSizeTitle": "Reducir el tamaño del laberinto",
+  "TutoDecreaseMazeSizeContent": "Haz clic aquí para hacer el laberinto más pequeño. Esto hará que el desafío sea más fácil.",
+  "TutoIncreaseMazeSizeTitle": "Aumentar el tamaño del laberinto",
+  "TutoIncreaseMazeSizeContent": "Haz clic aquí para hacer el laberinto más grande. Esto hará que el desafío sea más difícil.",
+  "TutoRestartTitle": "Reiniciar",
 	"TutoRestartContent": "Haz clic aquí para reiniciar el juego. Si lo haces, volverás al primer nivel de dificultad",
 	"TutoCanvasTitle": "Laberinto",
 	"TutoCanvasContent": "Este es el laberinto. Usa las teclas de dirección o haz clic en el lugar al que quieres mover a tu personaje hasta que llegue a la salida: la caja coloreada. Deberás detenerte en cada cruce para decidir cuál será tu siguiente paso"
