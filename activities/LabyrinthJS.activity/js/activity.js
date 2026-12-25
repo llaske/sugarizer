@@ -611,14 +611,15 @@ define(["sugar-web/activity/activity", "l10n", "sugar-web/datastore", "sugar-web
 				nodes: graph.elements.nodes
 			});
 			var nodes = cy.collection("node");
+			// Skip the huge ids saved by older versions, adding 1 doesn't change them
 			var maxCount = 0;
 			for (var i = 0 ; i < nodes.length ; i++) {
 				var newnode = nodes[i];
 				updateNodeText(newnode, newnode.data('content'));
 				newnode.style('color', newnode.data('color'));
 				newnode.style('background-color', newnode.data('background-color'));
-				var id = newnode.data('id').substr(1);
-				if (id > maxCount) maxCount = id;
+				var id = parseInt(newnode.data('id').substr(1));
+				if (id > maxCount && id < Number.MAX_SAFE_INTEGER) maxCount = id;
 			}
 			nodeCount = maxCount+1;
 
@@ -631,8 +632,8 @@ define(["sugar-web/activity/activity", "l10n", "sugar-web/datastore", "sugar-web
 				});
 				var edges = cy.collection("edge");
 				for (var i = 0 ; i < edges.length ; i++) {
-					var id = edges[i].data('id').substr(1);
-					if (id > maxCount) maxCount = id;
+					var id = parseInt(edges[i].data('id').substr(1));
+					if (id > maxCount && id < Number.MAX_SAFE_INTEGER) maxCount = id;
 				}
 			}
 			edgeCount = maxCount+1;
