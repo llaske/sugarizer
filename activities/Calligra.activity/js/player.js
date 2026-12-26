@@ -353,6 +353,7 @@ var Player = {
 			var vtotarget = {x:x-ptarget.x, y:y-ptarget.y};
 			var vtoprev = {x:target.x-ptarget.x, y:target.y-ptarget.y};
 			var diff = Math.abs(Math.atan(vtoprev.y/vtoprev.x)-Math.atan(vtotarget.y/vtotarget.x));
+			diff = Math.min(diff, Math.PI-diff); // -90 and 90 degrees are the same vertical line
 			if (distance <= vm.precision && (diff < vm.angleTolerance || Number.isNaN(diff)) ) {
 				vm.current.strokes[vm.current.start].push({x: target.x, y: target.y});
 				vm.drawStoke();
