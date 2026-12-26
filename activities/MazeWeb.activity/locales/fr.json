@@ -13,6 +13,10 @@
 	"TutoNetworkContent": "Cliquez ici pour partager l'activité afin que d'autres utilisateurs sur le réseau puissent jouer avec vous",
 	"TutoRestartTitle": "Redémarrer",
 	"TutoRestartContent": "Cliquez ici pour redémarrer le jeu. Il redémarrera au premier niveau de difficulté",
+	"EasierLevel": "Niveau plus facile",
+	"HarderLevel": "Niveau plus difficile",
+	"TutoEasierContent": "Cliquez ici pour avoir un nouveau labyrinthe plus petit",
+	"TutoHarderContent": "Cliquez ici pour avoir un nouveau labyrinthe plus grand",
 	"TutoCanvasTitle": "Labyrinthe",
 	"TutoCanvasContent": "Voilà le labyrinthe. Utilisez les flêches du clavier ou cliquez dans la direction où vous voulez aller pour rejoindre la sortie: la boite colorée. Vous serez arrêté à chaque intersection pour décider où vous voulez aller ensuite"
 }
