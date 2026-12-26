@@ -81,6 +81,10 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
                 case 'start':
                     ended=false;
                     oponentEnded=0;
+                    // The same maze is sent again when a user joins or leaves: keep players in place
+                    if (JSON.stringify(msg.content.walls) !== JSON.stringify(maze.walls)) {
+                        clearPlayers();
+                    }
                     maze=msg.content;
                     gameSize=msg.SizeOfGame;
 					oponentCount=msg.oponentCount;
@@ -665,18 +669,23 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
             runLevel();
         });
 
+        // Remove players and their animations, which would draw cells of the previous maze
+        var clearPlayers = function () {
+            for (control in players) {
+                players[control].stop();
+            }
+            players = {};
+            TWEEN.removeAll();
+            dirtyCells = [];
+        }
+
         // Create a new maze with another size, like in the Sugar version
         var changeLevel = function (newSize) {
             if (levelStatus == 'transition') {
                 return;
             }
-            for (control in players) {
-                players[control].stop();
-            }
-            // Animations still running would draw cells of the previous maze
-            TWEEN.removeAll();
+            clearPlayers();
             gameSize = newSize;
-            dirtyCells = [];
             runLevel();
         }
 
