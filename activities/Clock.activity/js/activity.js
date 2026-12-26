@@ -228,6 +228,7 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             this.writeTime = false;
             this.speakTime = false;
             this.lastSpokenMinute = undefined;
+            this.handsStoppedTimer = undefined;
             this.writeDate = false;
             this.writeSeconds = true;
             this.setTime = false;
@@ -615,6 +616,7 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
 
         // Say the time aloud with the meSpeak voices of the Speak activity
         var SPEAK_VOICES = ["ca", "cs", "de", "el", "en", "eo", "es", "fi", "fr", "hu", "it", "kn", "la", "lv", "nl", "pl", "pt", "ro", "sk", "sv", "tr", "zh"];
+        var SPEAK_DELAY_AFTER_MOVE = 1500;
         var speakConfigLoaded = false;
         var speakVoice = null;
 
@@ -666,6 +668,7 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
         Clock.prototype.changeSpeakTime = function (speakTime) {
             this.speakTime = speakTime;
             this.lastSpokenMinute = undefined;
+            clearTimeout(this.handsStoppedTimer);
             if (!speakTime) {
                 if (typeof meSpeak !== "undefined") {
                     meSpeak.stop();
@@ -684,6 +687,18 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
             } else {
                 this.update();
             }
+        }
+
+        // In Set Time mode, say the time once the user stops moving the hands
+        Clock.prototype.sayTimeWhenHandsStop = function () {
+            var that = this;
+            clearTimeout(this.handsStoppedTimer);
+            this.handsStoppedTimer = setTimeout(function () {
+                if (that.speakTime && that.setTime) {
+                    that.writeTimeInSetTime();
+                    that.sayTime(that.timeToBeDisplayed['hours'], that.timeToBeDisplayed['minutes']);
+                }
+            }, SPEAK_DELAY_AFTER_MOVE);
         }
 
         Clock.prototype.changeWriteDate = function (writeDate) {
@@ -1556,6 +1571,9 @@ define(["sugar-web/activity/activity","sugar-web/env","sugar-web/graphics/radiob
           }
           if(clock.setTime){
             clock.writeTimeInSetTime();
+            if (clock.isDrag && clock.speakTime) {
+              clock.sayTimeWhenHandsStop();
+            }
           }
 
         }
