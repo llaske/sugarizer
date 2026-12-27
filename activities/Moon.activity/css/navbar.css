@@ -7,6 +7,14 @@
     background-image: url(../activity/activity-icon.svg);
 }
 
+#add-button {
+    background-image: url(../icons/add.svg);
+}
+
+#minus-button {
+    background-image: url(../icons/minus.svg);
+}
+
 #toggle-grid-button {
     background-image: url(../icons/toggle-grid.svg);
 }
@@ -21,4 +29,19 @@
 
 #main-toolbar #help-button {
     background-image: url(../icons/help.svg);
+}
+
+/* Keep all the buttons on one line on small screens */
+@media only screen and (max-width: 600px) {
+    #main-toolbar {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    #main-toolbar .toolbutton {
+        width: calc(11.1vw - 6px);
+        max-width: 47px;
+        margin-left: 1px;
+        margin-right: 1px;
+    }
 }
