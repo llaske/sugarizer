@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Calligra: the next letter button shows letters deleted from the template #2309
 - Planets: Jupiter and Uranus moon counts are outdated #2299
 - Electron: setupI18next fails to fall back to English on Linux and macOS #2272
+- Story: exporting in TXT/DOC from the grid view loses the text of one picture and writes the grid text twice #2317
 
 ## [2.0.0] - 2026-07-17
 ### Added

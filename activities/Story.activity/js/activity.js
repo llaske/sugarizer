@@ -671,12 +671,8 @@ var app = new Vue({
 					for (var i=0; i<that.imageCount; i++){
 						tempeditor.setContents(that.singleEditorsContent[i]);
 						var text = tempeditor.getText();
-						if (i==that.activeImageIndex && that.editor.getText().length>1){
-							inputData+=that.editor.getText();
-						} else {
-							if (text.length > 1){
-									inputData+=tempeditor.getText();
-							}
+						if (text.length > 1){
+							inputData+=text;
 						}
 					}
 					var metadata = {
@@ -830,7 +826,7 @@ var app = new Vue({
 					var image="";
 					tempeditor.setContents(that.gridEditorContent);
 					var text = tempeditor.root.innerHTML;
-					if (text.length > 11){
+					if (tempeditor.getLength() > 1){
 						for (var i=0; i<that.imageCount/3; i++){
 							image+= `
 							<div>
@@ -844,14 +840,9 @@ var app = new Vue({
 					for (var i=0; i<that.imageCount; i++){
 						tempeditor.setContents(that.singleEditorsContent[i]);
 						var text = tempeditor.root.innerHTML;
-						if (i==that.activeImageIndex && that.editor.root.innerHTML.length>11){
+						if (tempeditor.getLength() > 1){
 							image+= `<img style="display:block; margin:auto" src="${that.imagesURL[i]}" />`
-							image+=that.editor.root.innerHTML;
-						} else {
-							if (text.length > 11){
-								image+= `<img style="display:block; margin:auto" src="${that.imagesURL[i]}" />`
-								image+=text;
-							}
+							image+=text;
 						}
 					}
 					var footer = "</body></html>"
