@@ -295,21 +295,16 @@ app.on("activate", function () {
 	}
 });
 
-let triedFallback = false;
 function setupI18next(language) {
 	return new Promise((resolve, reject) => {
 		const filePath = path.join(__dirname, "locales", `${language}.json`);
 
 		fs.readFile(filePath, "utf8", (err, data) => {
 			if (err) {
-				if (err.errno === -4058 && !triedFallback) {
-					triedFallback = true;
-					setupI18next("en").then(resolve).catch(reject);
-					return;
-				} else {
-					console.error("Cannot load language: ", language);
-					reject(err);
+				if (err.code === "ENOENT" && language !== "en") {
+					return resolve(setupI18next("en"));
 				}
+				return reject(err);
 			}
 
 			// Parse the JSON data
@@ -317,12 +312,7 @@ function setupI18next(language) {
 			try {
 				translations = JSON.parse(data);
 			} catch (parseError) {
-				console.error(
-					"Failed to parse the language file: ",
-					language,
-					parseError
-				);
-				reject(parseError);
+				return reject(parseError);
 			}
 
 			// Initialize i18next with the loaded data
@@ -337,8 +327,7 @@ function setupI18next(language) {
 				},
 				(initErr) => {
 					if (initErr) {
-						console.error("Failed to init i18next: ", initErr);
-						reject(initErr);
+						return reject(initErr);
 					}
 					resolve();
 				}
@@ -348,4 +337,6 @@ function setupI18next(language) {
 }
 
 // Initialize locales asynchronously
-setupI18next(app.getLocale() || "en");
+setupI18next(app.getLocale() || "en").catch((err) => {
+	console.error("Failed to initialize translations: ", err);
+});
