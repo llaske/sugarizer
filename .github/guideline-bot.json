@@ -1,0 +1,94 @@
+{
+  "targetBranch": "dev",
+  "maintainers": ["llaske"],
+  "contributingUrl": "https://github.com/llaske/sugarizer/blob/dev/CONTRIBUTING.md",
+  "approvalLabels": [
+    "bug",
+    "cosmetic",
+    "documentation",
+    "enhancement",
+    "good first issue",
+    "help wanted"
+  ],
+  "rejectedLabels": [
+    "duplicate",
+    "invalid",
+    "wontfix"
+  ],
+  "pendingLabels": [
+    "question"
+  ],
+  "alreadyFixedLabels": [
+    "to be release"
+  ],
+  "deprecatedActivities": [
+    {
+      "name": "GetThingsDone",
+      "keywords": [
+        "get things done",
+        "getthingsdone",
+        "GetThingsDone.activity",
+        "GTDActivity",
+        "org.sugarlabs.GTDActivity"
+      ]
+    },
+    {
+      "name": "Jappy",
+      "keywords": [
+        "jappy",
+        "Jappy.activity",
+        "JappyActivity",
+        "org.somosazucar.JappyActivity"
+      ]
+    },
+    {
+      "name": "LastOneLoses",
+      "keywords": [
+        "last one loses",
+        "lastoneloses",
+        "LastOneLoses.activity",
+        "LOLActivity",
+        "org.olpc-france.LOLActivity"
+      ]
+    },
+    {
+      "name": "Markdown",
+      "keywords": [
+        "markdown",
+        "markdown activity",
+        "Markdown.activity",
+        "org.sugarlabs.Markdown"
+      ]
+    },
+    {
+      "name": "Pomodoro",
+      "keywords": [
+        "pomodoro",
+        "Pomodoro.activity",
+        "PomodoroActivity",
+        "org.sugarlabs.PomodoroActivity"
+      ]
+    },
+    {
+      "name": "Sprint Math",
+      "keywords": [
+        "sprint math",
+        "sprintmath",
+        "SprintMath.activity",
+        "org.sugarlabs.SprintMath"
+      ]
+    },
+    {
+      "name": "TurtleBlocksJS",
+      "keywords": [
+        "turtle blocks",
+        "turtleblocks",
+        "turtle block js",
+        "turtleblockjs",
+        "turtleblocksjs",
+        "TurtleBlocksJS.activity",
+        "org.sugarlabs.TurtleBlocksJS"
+      ]
+    }
+  ]
+}
