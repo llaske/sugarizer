@@ -134,55 +134,59 @@ enyo.kind({
 		});
 		this.frog.alive = true;
 
-		// Set randomely rocks
+		// Set randomly rocks without forming an impassable barrier
+		var rockCount = FoodChain.playLevels[this.level-1].rocks;
 		this.rocks = [];
-		for(var i = 0 ; i < FoodChain.playLevels[this.level-1].rocks ; i++) {
-			// Ensure distance between blocks and between block and frog is sufficient
-			var rock = FoodChain.createWithCondition(
-				// Create randomly a new rock...
-				function() {
+		this.reachableCells = [];
+		for (var retry = 0; retry < 5; retry++) {
+			var candidateRocks = [];
+			var boardValid = true;
+			for (var i = 0; i < rockCount; i++) {
+				var placedRock = null;
+				for (var attempt = 0; attempt < 30; attempt++) {
 					var x = 130+Math.floor(Math.random()*(FoodChain.playArea.width-300));
 					var y = 130+Math.floor(Math.random()*(FoodChain.playArea.height-200));
 					var h = Math.floor(Math.random()*4)*90;
-					return new Sprite({
+					var candidate = new Sprite({
 						x: x, y: y, heading: h, images: ["rock"], width: FoodChain.sprites.rock.dx, height: FoodChain.sprites.rock.dy, index: 0
 					});
-				},
-
-				// ... while don't intersect with ...
-				function(n, s) {
-					return !n.intersect(s);
-				},
-
-				// ... other rocks and frog
-				enyo.cloneArray(this.rocks).concat(this.frog)
-			);
-			this.rocks.push(rock);
+					var overlaps = candidate.intersect(this.frog);
+					for (var j = 0; !overlaps && j < candidateRocks.length; j++) {
+						if (candidate.intersect(candidateRocks[j])) {
+							overlaps = true;
+						}
+					}
+					if (!overlaps) {
+						var testRocks = candidateRocks.concat([candidate]);
+						var reachability = this.computeReachableCells(testRocks, this.frog);
+						if (reachability.ok) {
+							placedRock = candidate;
+							this.reachableCells = reachability.cells;
+							break;
+						}
+					}
+				}
+				if (!placedRock) {
+					boardValid = false;
+					break;
+				}
+				candidateRocks.push(placedRock);
+			}
+			if (boardValid) {
+				this.rocks = candidateRocks;
+				break;
+			}
+			if (candidateRocks.length > this.rocks.length) {
+				this.rocks = candidateRocks;
+				this.reachableCells = this.computeReachableCells(candidateRocks, this.frog).cells;
+			}
 		}
 
 		// Set randomely flies
 		this.flies = [];
 		for(var i = 0 ; i < FoodChain.playLevels[this.level-1].flies ; i++) {
-			// Ensure not on a rock, on the frog or on other fly
-			var fly = FoodChain.createWithCondition(
-				// Create randomly a new fly...
-				function() {
-					var x = 100+Math.floor(Math.random()*(FoodChain.playArea.width-300));
-					var y = 100+Math.floor(Math.random()*(FoodChain.playArea.height-200));
-					var h = Math.floor(Math.random()*4)*90;
-					return new Sprite({
-						x: x, y: y, heading: h, images: ["fly1", "fly2"], width: FoodChain.sprites.fly.dx, height: FoodChain.sprites.fly.dy, index: 0, sound: "audio/flies"
-					});
-				},
-
-				// ... while don't intersect with ...
-				function(n, s) {
-					return !n.intersect(s);
-				},
-
-				// ... other rocks, flies and frog
-				enyo.cloneArray(this.rocks).concat(this.flies).concat(this.frog)
-			);
+			// Ensure not on a rock, on the frog or on other fly and reachable
+			var fly = this.createValidFly(enyo.cloneArray(this.rocks).concat(this.flies).concat(this.frog));
 
 			// Create the new fly
 			fly.alive = true;
@@ -428,22 +432,9 @@ enyo.kind({
 	// Move the fly due to periodic change or snake collision
 	moveFly: function(fly) {
 		var currentfly = fly;
-		var dummyfly = FoodChain.createWithCondition(
-			// Create randomly a new fly...
-			function() {
-				var x = 100+Math.floor(Math.random()*(FoodChain.playArea.width-300));
-				var y = 100+Math.floor(Math.random()*(FoodChain.playArea.height-200));
-				var h = Math.floor(Math.random()*4)*90;
-				return new Sprite({x: x, y: y, heading: h, width: FoodChain.sprites.fly.dx, height: FoodChain.sprites.fly.dy});
-			},
-
-			// ... while don't intersect with ...
-			function(n, s) {
-				return s == currentfly || !n.intersect(s);
-			},
-
-			// ... other rocks, flies, frog and snakes
-			enyo.cloneArray(this.rocks).concat(this.flies).concat(this.frog).concat(this.snakes)
+		var dummyfly = this.createValidFly(
+			enyo.cloneArray(this.rocks).concat(this.flies).concat(this.frog).concat(this.snakes),
+			currentfly
 		);
 
 		// Redraw
@@ -725,6 +716,200 @@ enyo.kind({
 		this.levelChanged();
 		this.initGame();
 		return true; // Prevent event from bubbling up and causing "clickToMove" to be triggered
+	},
+
+	// Create a fly that does not overlap other sprites and is reachable by the frog
+	createValidFly: function(excludeSet, currentFly) {
+		var fly = null;
+		for (var attempt = 0; attempt < 48; attempt++) {
+			var x = 100+Math.floor(Math.random()*(FoodChain.playArea.width-300));
+			var y = 100+Math.floor(Math.random()*(FoodChain.playArea.height-200));
+			var h = Math.floor(Math.random()*4)*90;
+			var candidate = new Sprite({
+				x: x, y: y, heading: h, images: ["fly1", "fly2"], width: FoodChain.sprites.fly.dx, height: FoodChain.sprites.fly.dy, index: 0, sound: "audio/flies"
+			});
+			var valid = this.isFlyReachable(candidate);
+			for (var i = 0; valid && i < excludeSet.length; i++) {
+				var s = excludeSet[i];
+				if (s != currentFly && candidate.intersect(s)) {
+					valid = false;
+				}
+			}
+			fly = candidate;
+			if (valid) {
+				break;
+			}
+		}
+		return fly;
+	},
+
+	// Check whether two axis-aligned rectangles overlap
+	rectsIntersect: function(r1, r2) {
+		return !(r2.x > (r1.x + r1.dx) || (r2.x + r2.dx) < r1.x ||
+			r2.y > (r1.y + r1.dy) || (r2.y + r2.dy) < r1.y);
+	},
+
+	// Compute reachable frog positions and verify rocks do not wall off the arena
+	computeReachableCells: function(rocks, frog) {
+		var margin = 6;
+		var xs = [];
+		var ys = [];
+		var x, y;
+		for (x = 70; x <= FoodChain.playArea.width - 74; x += 20) {
+			xs.push(x);
+		}
+		for (y = 80; y <= FoodChain.playArea.height - 80; y += 20) {
+			ys.push(y);
+		}
+		var cols = xs.length;
+		var rows = ys.length;
+		var rockRects = [];
+		for (var i = 0; i < rocks.length; i++) {
+			var rect = rocks[i].computeRect();
+			rockRects.push({
+				x: rect.x - margin,
+				y: rect.y - margin,
+				dx: rect.dx + 2 * margin,
+				dy: rect.dy + 2 * margin
+			});
+		}
+
+		var hw = frog.width / 2;
+		var hh = frog.height / 2;
+		var free = [];
+		var c, r;
+		for (c = 0; c < cols; c++) {
+			free[c] = [];
+			for (r = 0; r < rows; r++) {
+				var gx = xs[c];
+				var gy = ys[r];
+				var rh = { x: gx - hh, y: gy - hw, dx: frog.height, dy: frog.width };
+				var rv = { x: gx - hw, y: gy - hh, dx: frog.width, dy: frog.height };
+				var okH = true;
+				var okV = true;
+				for (var k = 0; k < rockRects.length; k++) {
+					if (okH && this.rectsIntersect(rh, rockRects[k])) {
+						okH = false;
+					}
+					if (okV && this.rectsIntersect(rv, rockRects[k])) {
+						okV = false;
+					}
+				}
+				free[c][r] = [okH, okV];
+			}
+		}
+
+		var startC = 0;
+		var startR = Math.round((frog.y - ys[0]) / 20);
+		if (startR < 0) startR = 0;
+		if (startR >= rows) startR = rows - 1;
+		if (!free[startC][startR][0]) {
+			return { ok: false, cells: [] };
+		}
+
+		var visited = [];
+		var reach = [];
+		for (c = 0; c < cols; c++) {
+			visited[c] = [];
+			reach[c] = [];
+			for (r = 0; r < rows; r++) {
+				visited[c][r] = [false, false];
+				reach[c][r] = false;
+			}
+		}
+
+		var queue = [[startC, startR, 0]];
+		visited[startC][startR][0] = true;
+		reach[startC][startR] = true;
+		for (var head = 0; head < queue.length; head++) {
+			var cur = queue[head];
+			c = cur[0];
+			r = cur[1];
+			var ori = cur[2];
+			var other = 1 - ori;
+			if (free[c][r][other] && !visited[c][r][other]) {
+				visited[c][r][other] = true;
+				queue.push([c, r, other]);
+			}
+			if (ori === 0) {
+				if (c > 0 && free[c - 1][r][0] && !visited[c - 1][r][0]) {
+					visited[c - 1][r][0] = true;
+					reach[c - 1][r] = true;
+					queue.push([c - 1, r, 0]);
+				}
+				if (c + 1 < cols && free[c + 1][r][0] && !visited[c + 1][r][0]) {
+					visited[c + 1][r][0] = true;
+					reach[c + 1][r] = true;
+					queue.push([c + 1, r, 0]);
+				}
+			} else {
+				if (r > 0 && free[c][r - 1][1] && !visited[c][r - 1][1]) {
+					visited[c][r - 1][1] = true;
+					reach[c][r - 1] = true;
+					queue.push([c, r - 1, 1]);
+				}
+				if (r + 1 < rows && free[c][r + 1][1] && !visited[c][r + 1][1]) {
+					visited[c][r + 1][1] = true;
+					reach[c][r + 1] = true;
+					queue.push([c, r + 1, 1]);
+				}
+			}
+		}
+
+		var validCount = 0;
+		var reachedCount = 0;
+		var maxX = -1;
+		var minY = 9999;
+		var maxY = -1;
+		var cells = [];
+		for (c = 0; c < cols; c++) {
+			for (r = 0; r < rows; r++) {
+				if (free[c][r][0] || free[c][r][1]) {
+					validCount++;
+					if (reach[c][r]) {
+						reachedCount++;
+						if (xs[c] > maxX) maxX = xs[c];
+						if (ys[r] < minY) minY = ys[r];
+						if (ys[r] > maxY) maxY = ys[r];
+						cells.push({
+							x: xs[c],
+							y: ys[r],
+							horiz: free[c][r][0],
+							vert: free[c][r][1]
+						});
+					}
+				}
+			}
+		}
+
+		var ok = (reachedCount === validCount) && (maxX >= 830) && (minY <= 120) && (maxY >= 440);
+		return { ok: ok, cells: cells };
+	},
+
+	// Check whether a fly can be reached by the frog without colliding with rocks
+	isFlyReachable: function(fly) {
+		if (!this.reachableCells || this.reachableCells.length === 0) {
+			return true;
+		}
+		var flyRect = fly.computeRect();
+		var hw = this.frog.width / 2;
+		var hh = this.frog.height / 2;
+		for (var i = 0; i < this.reachableCells.length; i++) {
+			var cell = this.reachableCells[i];
+			if (cell.horiz) {
+				var rh = { x: cell.x - hh, y: cell.y - hw, dx: this.frog.height, dy: this.frog.width };
+				if (this.rectsIntersect(flyRect, rh)) {
+					return true;
+				}
+			}
+			if (cell.vert) {
+				var rv = { x: cell.x - hw, y: cell.y - hh, dx: this.frog.width, dy: this.frog.height };
+				if (this.rectsIntersect(flyRect, rv)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	},
 
 	// Go to the home page of the app
