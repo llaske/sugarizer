@@ -152,8 +152,6 @@ define([
 			tutorial.start();
 		});
 
-		var changeMadebyUser=false;
-
 		var copiedContent = null ;
 
 		document.getElementById("edit-copy").addEventListener('click',function(){
@@ -166,11 +164,10 @@ define([
 				// Your browser supports execCommand('paste')
 			} else if(copiedContent!=null) {
 					// Your browser does not support execCommand('paste')
-					changeMadebyUser=true;
 					editor.updateContents(
 						new Delta()
 						.retain(editor.getSelection().index)
-						.concat(copiedContent)
+						.concat(copiedContent), 'user'
 					);
 			}
 		});
@@ -258,16 +255,13 @@ define([
 		});
 
 		document.getElementById(11).addEventListener("click",function(){
-			changeMadebyUser=true;
-			editor.format('align','justify');
+			editor.format('align','justify', 'user');
 		})
 		document.getElementById(12).addEventListener("click",function(){
-			changeMadebyUser=true;
-			editor.format('align','right');
+			editor.format('align','right', 'user');
 		});
 		document.getElementById(13).addEventListener("click",function(){
-			changeMadebyUser=true;
-			editor.format('align','center');
+			editor.format('align','center', 'user');
 		});
 
 		// Initialise font palette
@@ -282,8 +276,7 @@ define([
 			if(newfont=="Lucida Console")newfont="Lucida";
 			if(newfont=="Impact")newfont="Impact";
 			if(newfont=="Georgia")newfont="Georgia";
-			changeMadebyUser=true;
-			editor.format('font',newfont);
+			editor.format('font',newfont, 'user');
 		});
 
 		// Initiating colour palette for foreground and background
@@ -291,16 +284,14 @@ define([
 		var changeForeColorPalette = new colorpalette.ColorPalette(forecolorButton);
 		changeForeColorPalette.setColor('rgb(0, 0, 0)');
 		changeForeColorPalette.addEventListener('colorChange', function(e) {
-			changeMadebyUser=true;
-			editor.format('color',e.detail.color);
+			editor.format('color',e.detail.color, 'user');
 		});
 
 		var backcolorButton = document.getElementById("color-button-2");
 		var changeBackColorPalette = new colorpalette.ColorPalette(backcolorButton);
 		changeBackColorPalette.setColor('rgb(255,255,255)');
 		changeBackColorPalette.addEventListener('colorChange', function(e) {
-			changeMadebyUser=true;
-			editor.format('background-color',e.detail.color);
+			editor.format('background-color',e.detail.color, 'user');
 		});
 
 
@@ -312,13 +303,13 @@ define([
 			var currentSize = editor.getFormat();
 			if(currentSize.size==null){
 				var index = sizes.indexOf('24px');
-				editor.format('size',sizes[index+1]);
+				editor.format('size',sizes[index+1], 'user');
 			}
 			else {
 				var index = sizes.indexOf(currentSize.size);
 				index++;
 				if(index<sizes.length){
-					editor.format('size',sizes[index]);
+					editor.format('size',sizes[index], 'user');
 				}
 			}
 		});
@@ -329,13 +320,13 @@ define([
 			if(currentSize.size==null){
 				var index = sizes.indexOf('24px');
 				if(index>0)
-				editor.format('size',sizes[index-1]);
+				editor.format('size',sizes[index-1], 'user');
 			}
 			else {
 				var index = sizes.indexOf(currentSize.size);
 				index--;
 				if(index>=0){
-					editor.format('size',sizes[index]);
+					editor.format('size',sizes[index], 'user');
 				}
 			}
 		});
@@ -349,13 +340,12 @@ define([
 				var dataentry = new datastore.DatastoreObject(entry.objectId);
 				dataentry.loadAsText(function (err, metadata, data) {
 					editor.focus();
-					changeMadebyUser=true;
 					editor.updateContents(
 						new Delta()
 						.retain(editor.getSelection().index)
 						.insert({
 							image: data
-							})
+							}), 'user'
 					);
 				});
 			}, { mimetype: 'image/png' }, { mimetype: 'image/jpeg' });
@@ -497,7 +487,7 @@ define([
 
 		editor.on('text-change', function(delta, oldDelta, source) {
 			// Executes on text or formatting changes
-			if ((source == 'user' || changeMadebyUser==true) && presence!=null) {
+			if (source == 'user' && presence!=null) {
 				var range = editor.getSelection();
 				presence.sendMessage(presence.getSharedInfo().id, {
 					user: presence.getUserInfo(),
@@ -507,7 +497,6 @@ define([
 						range: range
 					}
 				});
-				changeMadebyUser=false;
 			}
 
 		});
