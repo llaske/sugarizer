@@ -44,6 +44,7 @@ var app = new Vue({
 							if (parsed.current !== undefined) {
 								vm.currentBook = vm.currentLibrary.database[parsed.current];
 								vm.currentEpub = ePub(vm.currentLibrary.information.fileprefix+vm.currentBook.file);
+								vm.findContents(vm.currentEpub);
 								vm.currentView = EbookReader;
 							} else if (vm.currentLibrary.database.length == 0) {
 								vm.loadLibrary(defaultUrlLibrary);
@@ -119,6 +120,17 @@ var app = new Vue({
 					this.currentView = EbookReader;
 				}
 			}
+		},
+
+		// Find the table of contents page of the book
+		findContents: function(epub) {
+			epub.loaded.navigation.then(function(sections) {
+				sections.forEach(function(section) {
+					if (section.label.toUpperCase().trim() == "CONTENTS") {
+						epub.contents = section.href;
+					}
+				});
+			});
 		},
 
 		showContents: function() {
@@ -202,13 +214,7 @@ var app = new Vue({
 				xhr.responseType = "arraybuffer";
 				xhr.onload = function() {
 					vm.currentEpub.open(this.response).then(function() {
-						vm.currentEpub.loaded.navigation.then(function(sections) {
-							sections.forEach(function(section) {
-								if(section.label.toUpperCase().trim() == "CONTENTS") {
-									vm.currentEpub.contents = section.href;
-								}
-							});
-						});
+						vm.findContents(vm.currentEpub);
 						vm.currentView = EbookReader;
 						book.spinner = false;
 					}, function() {
