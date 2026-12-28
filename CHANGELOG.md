@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Story: exporting in TXT/DOC from the grid view loses the text of one picture and writes the grid text twice #2317
 - Stickman: deleting a frame changes the poses of the other frames #2318
 - Ebook Reader: Contents button opens the first page after reopening a book from the Journal #2336
+- Write: after the host leaves a shared document, new users get an empty page #2328
 
 ## [2.0.0] - 2026-07-17
 ### Added
