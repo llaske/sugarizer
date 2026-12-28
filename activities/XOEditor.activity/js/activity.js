@@ -27,6 +27,7 @@ function runactivity(act,xocolor,doc,colors,env,datastore,tutorial){
 	var stage;
 	var g;
 	var e;
+	var isFullscreen = false;
 
 	function init(){
 		canvas = document.getElementById('actualcanvas');
@@ -43,13 +44,23 @@ function runactivity(act,xocolor,doc,colors,env,datastore,tutorial){
 		    stage.update();
 		}
 
-	    window.addEventListener('resize', resizeCanvas, false);
-	    function resizeCanvas() {
-	        canvas.width = window.innerWidth;
-	        canvas.height = window.innerHeight-55;
-	        stage.update();
-	        location.reload();
-	    }
+		function applyCanvasSize() {
+			canvas.width = window.innerWidth;
+			canvas.height = isFullscreen ? window.innerHeight : window.innerHeight - 55;
+			if (e) {
+				e.resize();
+			}
+		}
+
+		function setFullscreen(enabled) {
+			isFullscreen = enabled;
+			document.getElementById("main-toolbar").style.opacity = enabled ? 0 : 1;
+			document.getElementById("canvas").style.top = enabled ? "0px" : "55px";
+			document.getElementById("unfullscreen-button").style.visibility = enabled ? "visible" : "hidden";
+			applyCanvasSize();
+		}
+
+	    window.addEventListener('resize', applyCanvasSize, false);
 
 	    e = new Editor(stage,xocolor,doc,colors,act,env,datastore);
 	    setTimeout(function(){ e.init(); }, 500);
@@ -72,25 +83,10 @@ function runactivity(act,xocolor,doc,colors,env,datastore,tutorial){
 
 		// Full screen.
         document.getElementById("fullscreen-button").addEventListener('click', function() {
-            document.getElementById("main-toolbar").style.opacity = 0;
-            document.getElementById("canvas").style.top = "0px";
-            canvas.height = window.innerHeight;
-            stage = new createjs.Stage(canvas);
-            stage.update();
-            e.stop();
-            e = new Editor(stage,xocolor,doc,colors,act,env,datastore);
-            e.init();
-            document.getElementById("unfullscreen-button").style.visibility = "visible";
+            setFullscreen(true);
         });
         document.getElementById("unfullscreen-button").addEventListener('click', function() {
-            document.getElementById("main-toolbar").style.opacity = 1;
-            document.getElementById("canvas").style.top = "55px";
-            canvas.height = window.innerHeight;
-            stage = new createjs.Stage(canvas);
-            stage.update();
-            e = new Editor(stage,xocolor,doc,colors,act,env,datastore);
-            e.init();
-            document.getElementById("unfullscreen-button").style.visibility = "hidden";
+            setFullscreen(false);
         });
 
         // Launch tutorial

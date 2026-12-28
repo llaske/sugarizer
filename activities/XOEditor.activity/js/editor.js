@@ -114,6 +114,56 @@ function Editor(stage,xocol,doc,colors,activity,env,datastore,forcereload){
 		}
 	}
 
+	this.resize = function() {
+		var newWidth = this.stage.canvas.width;
+		var newHeight = this.stage.canvas.height;
+		if (newWidth <= 0 || newHeight <= 0) {
+			return;
+		}
+		if (newWidth === this.width && newHeight === this.height) {
+			return;
+		}
+
+		var oldWidth = this.width;
+		var oldHeight = this.height;
+		this.width = newWidth;
+		this.height = newHeight;
+		this.scale = newWidth / 1200;
+		this.cxy = [newWidth / 2, newHeight / 2];
+		this.dotsizeplus = this.radius * 3 * this.scale;
+		this.dmax = newHeight - (this.dotsizeplus / 2.2);
+
+		if (!this.xo) {
+			this.xy = [newWidth / 2 + (120 * this.scale), newHeight / 2 - (this.radius * this.scale)];
+			return;
+		}
+
+		var scalex = oldWidth > 0 ? newWidth / oldWidth : 1;
+		var scaley = oldHeight > 0 ? newHeight / oldHeight : 1;
+
+		this.stage.removeAllChildren();
+		this.xo.xomanpic = null;
+		this.xo.updateSVG(this.xo.fill, this.xo.stroke, this.xo.colnumber);
+
+		var resizedDots = [];
+		for (var i = 0; i < this.dots.length; i++) {
+			var dot = this.dots[i];
+			var c = new ColourCircle(
+				dot.innercol,
+				dot.outercol,
+				dot.circle.x * scalex,
+				dot.circle.y * scaley,
+				this.stage,
+				this.xo,
+				dot.number
+			);
+			c.init();
+			resizedDots.push(c);
+		}
+		this.dots = resizedDots;
+		this.stage.update();
+	}
+
 	this.stop = function(){
 		var arr = [];
 		var temparr = {};
