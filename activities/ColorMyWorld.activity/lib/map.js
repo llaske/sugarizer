@@ -5,6 +5,7 @@ define(["activity/ol","print","util","colormyworld","humane","flag","l10n"],
 	me.featureOverlay=null;
 	me.HILIGHTS=[];
 	me.tooltipDisplay=null;
+	me.tooltipTimer=null;
 
 	me.test=function(){return INSTALLED['keys'];}
 
@@ -18,29 +19,39 @@ define(["activity/ol","print","util","colormyworld","humane","flag","l10n"],
 			}),
 		});
 
+		var matchCountryFeature = function(target_feature, layer) {
+			if (layer === me.featureOverlay) return;
+
+			var name = target_feature.get("NAME") ||
+					target_feature.get("Name") ||
+					target_feature.get("name") || "";
+			if (!name || name.trim() === "") return;
+
+			if (colormyworld.currents.indexOf(name) >= 0) return;
+
+			var geom = target_feature.getGeometry();
+			if (!geom || (geom.getType() !== 'Polygon' && geom.getType() !== 'MultiPolygon')) {
+				return;
+			}
+
+			return target_feature;
+		};
+
 		window.map.on('click', function(evt) {
 			if (colormyworld.mode == COLORING) {
-				var FOUND = false;
-				var clickedFeature = null;
+				var clickedFeature = window.map.forEachFeatureAtPixel(evt.pixel, matchCountryFeature, {
+					hitTolerance: 0
+				});
+				if (!clickedFeature) {
+					clickedFeature = window.map.forEachFeatureAtPixel(evt.pixel, matchCountryFeature, {
+						hitTolerance: 4
+					});
+				}
 
-				window.map.forEachFeatureAtPixel(evt.pixel, function(target_feature, layer) {
-					if (layer === me.featureOverlay) return;
-
-					var name = target_feature.get("NAME") || 
-							target_feature.get("Name") || 
-							target_feature.get("name") || "";
-					if (!name || name.trim() === "") return;
-
-					if (colormyworld.currents.indexOf(name) >= 0) return;
-
-					var geom = target_feature.getGeometry();
-					if (!geom || (geom.getType() !== 'Polygon' && geom.getType() !== 'MultiPolygon')) {
-						return;
-					}
-
-					if (!clickedFeature) {
-						clickedFeature = target_feature;
-					}
+				if (clickedFeature) {
+					var name = clickedFeature.get("NAME") ||
+							clickedFeature.get("Name") ||
+							clickedFeature.get("name") || "";
 
 					if (!me.tooltipDisplay || me.tooltipDisplay != name) {
 						me.tooltipDisplay = name;
@@ -50,17 +61,12 @@ define(["activity/ol","print","util","colormyworld","humane","flag","l10n"],
 							"style='width:auto;height:1.4em;vertical-align:middle;margin-right:8px;'>" +
 							l10n.get(name.replace(/ /g, '_')).replace(/_/g, ' ')
 						);
-						setTimeout(function() { me.tooltipDisplay = null; }, 1000);
+						if (me.tooltipTimer) {
+							clearTimeout(me.tooltipTimer);
+						}
+						me.tooltipTimer = setTimeout(function() { me.tooltipDisplay = null; }, 1000);
 					}
 
-					FOUND = true;
-					return false;
-
-				}, {
-					hitTolerance: 4
-				});
-
-				if (clickedFeature) {
 					var selectedColor = colormyworld.getRGBColorString();
 					var style = clickedFeature.getStyle();
 
@@ -71,7 +77,7 @@ define(["activity/ol","print","util","colormyworld","humane","flag","l10n"],
 
 					if (currentFill && currentFill === selectedColor) {
 						clickedFeature.setStyle(null);
-					} 
+					}
 					else {
 						var strokeColor = (typeof DEFAULT_STROKE !== 'undefined') ? DEFAULT_STROKE : '#333333';
 
@@ -81,15 +87,13 @@ define(["activity/ol","print","util","colormyworld","humane","flag","l10n"],
 						});
 						clickedFeature.setStyle(newStyle);
 					}
-				}
-
-				if (!FOUND) {
+				} else {
 					var selectedColor = colormyworld.getRGBColorString();
 					var currentBg = colormyworld.background_color;
 
 					if (currentBg === selectedColor) {
 						colormyworld.set_background('rgb(0,120,255)');
-					} 
+					}
 					else {
 						colormyworld.set_background(selectedColor);
 					}
