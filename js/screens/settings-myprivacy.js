@@ -169,7 +169,8 @@ const MyPrivacy = {
 					return sugarizer.modules.server.deleteUser(null, sugarizer.modules.user.getServerURL());
 				})
 				.then(() => sugarizer.modules.user.logout())
-				.then(() => sugarizer.reload())
+				// In the web app, clean also the local journal, else it goes to the next user
+				.then(() => this.sugarizerapp ? sugarizer.reload() : sugarizer.restart())
 				.catch(error => console.error('Error deleting account:', error));
 		}
 		
