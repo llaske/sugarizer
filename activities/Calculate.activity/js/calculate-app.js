@@ -289,10 +289,9 @@ var CalculateApp = {
     if (CalculateApp.data.isRadian) {
       return equation;
     }
+    // Hyperbolic functions (sinh, cosh, tanh and their inverses) are not
+    // angle-based, so they must not be converted between degrees and radians.
     var matchingFunctions = [
-      "cosh",
-      "sinh",
-      "tanh",
       "cos",
       "sin",
       "tan"
