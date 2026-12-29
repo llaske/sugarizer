@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Ebook Reader: Contents button opens the first page after reopening a book from the Journal #2336
 - Write: after the host leaves a shared document, new users get an empty page #2328
 - Write: in a shared document, choosing a color duplicates a letter typed by the other user #2327
+- My privacy: after deleting a server account, its journal goes to the next user who logs in #2335
 
 ## [2.0.0] - 2026-07-17
 ### Added
