@@ -76,13 +76,11 @@ Vue.component('data-set-handler', {
         let tan = new Tan(tang.targetTans[i].tanType, anchor.dup(), tang.targetTans[i].orientation);
         tans.push(tan);
       }
-      let categoryId = parseInt(tang.id.substr(0, 1));
-      let category = vm.dataSet.find(ele => ele.id === categoryId).name;
       let tangramPuzzle = {
         id: tang.id,
         name: tang.name,
         tangram: new Tangram(tans),
-        category: category
+        category: vm.currentCategories[0]
       }
       tangramPuzzle.tangram.positionCentered();
       return tangramPuzzle;
@@ -157,8 +155,7 @@ Vue.component('data-set-handler', {
       if (!id) {
         return;
       }
-      let categoryId = parseInt(id.substr(0, 1));
-      let index = vm.dataSet.findIndex(ele => ele.id === categoryId);
+      let index = vm.dataSet.findIndex(ele => ele.tangrams.some(tangram => tangram.id === id));
       if (index !== -1) {
         let tangramIndex = vm.dataSet[index]["tangrams"].findIndex(ele => ele.id === id);
         vm.dataSet[index]["tangrams"].splice(tangramIndex, 1);
