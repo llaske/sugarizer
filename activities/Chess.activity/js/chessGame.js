@@ -546,22 +546,27 @@ var ChessGame = {
     },
 
     onMouseoverSquare: function(square, piece) {
-      // get list of possible moves for this square
+      if (this.state.to_play != this.playercolor) return;
+
+      if (this.game_won || this.game_draw || this.game_lost) return;
+
+      // get list of possible legal moves for this square
       var moves = [];
       p4_prepare(this.state);
-      var allMoves = p4_parse(this.state, this.state.to_play,this.state.enpassant, 0);
+      var allMoves = p4_parse(this.state, this.state.to_play, this.state.enpassant, 0);
 
       for (var i = 0; i < allMoves.length; i++) {
         if (p4_stringify_point(allMoves[i][1]) == square) {
-          moves.push(p4_stringify_point(allMoves[i][2]));
+          var change = p4_make_move(this.state, allMoves[i][1], allMoves[i][2], P4_QUEEN);
+          var inCheck = p4_check_check(this.state, this.state.to_play);
+          p4_unmake_move(this.state, change);
+          if (!inCheck) {
+            moves.push(p4_stringify_point(allMoves[i][2]));
+          }
         }
       }
 
       if (moves.length === 0) return;
-
-      if (this.state.to_play != this.playercolor) return;
-
-      if (this.game_won || this.game_draw || this.game_lost) return;
 
       this.greySquare(square);
 
