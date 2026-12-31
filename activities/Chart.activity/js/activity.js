@@ -344,6 +344,7 @@ const app = new Vue({
 					this.$refs.csvView.updateJsonData(parsedData.tabularData, [xKey, pref.labels.y], true);
 				}
 			}
+			if (parsedData.tabularData) this.tabularData = parsedData.tabularData;
 			this.updatePreference(pref);
 		},
 

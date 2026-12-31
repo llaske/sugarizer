@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Write: in a shared document, choosing a color duplicates a letter typed by the other user #2327
 - My privacy: after deleting a server account, its journal goes to the next user who logs in #2335
 - Labyrinth: in a shared map, new ideas stop being created after about 20 turns #2329
+- Chart: changes to the table are lost when the chart is reopened from the Journal #2348
 
 ## [2.0.0] - 2026-07-17
 ### Added
