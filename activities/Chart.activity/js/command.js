@@ -18,6 +18,37 @@ const Action_Types = {
     TOGGLE_PALETTE: "togglePalette",
 };
 
+function createImportedCsvRow(self, row) {
+    const record = {};
+    self.jsonData.header.forEach(h => record[h] = "");
+
+    const labels = self.pref.labels;
+    record[labels.x] = row.x == null ? "" : String(row.x);
+    record[labels.y] = row.y == null ? "" : String(row.y);
+
+    return record;
+}
+
+function getImportedCsvRows(self) {
+    if (!self.isCsvFile || !self.jsonData ||
+        !Array.isArray(self.jsonData.data) ||
+        !Array.isArray(self.jsonData.header)) {
+        return null;
+    }
+
+    const rows = self.jsonData.data;
+
+    while (rows.length < self.tabularData.length) {
+        rows.push(createImportedCsvRow(self, self.tabularData[rows.length]));
+    }
+
+    if (rows.length > self.tabularData.length) {
+        rows.splice(self.tabularData.length);
+    }
+
+    return rows;
+}
+
 const Execute = {
     [Action_Types.INIT]: function (self, msg) {
         const data = msg.content.data;
@@ -45,21 +76,41 @@ const Execute = {
     },
 
     [Action_Types.ADD_TABLE_DATA]: function (self, msg) {
-        self.tabularData.push(msg.content.data.obj);
+        const rows = getImportedCsvRows(self);
+        const obj = msg.content.data.obj;
+        self.tabularData.push(obj);
+
+        if (rows) {
+            rows.push(createImportedCsvRow(self, obj));
+        }
     },
 
     [Action_Types.REMOVE_TABLE_DATA]: function (self, msg) {
-        self.tabularData.splice(msg.content.data.idx, 1);
+        const rows = getImportedCsvRows(self);
+        const idx = msg.content.data.idx;
+        self.tabularData.splice(idx, 1);
+
+        if (rows) {
+            rows.splice(idx, 1);
+        }
     },
 
     [Action_Types.SWAP_DATA]: function (self, msg) {
+        const rows = getImportedCsvRows(self);
         const arr = self.tabularData;
         const a = msg.content.data.a;
         const b = msg.content.data.b;
         let tmp = arr[a];
         arr[a] = arr[b];
         self.$set(arr, b, tmp);
+
+        if (rows) {
+            const record = rows[a];
+            self.$set(rows, a, rows[b]);
+            self.$set(rows, b, record);
+        }
     },
+
     [Action_Types.SWAP_COLUMN]: function (self, msg) {
         const arr = self.jsonData.header;
         const a = msg.content.data.a;
