@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Added
 - ColorLab activity
 - Moon:allow users to change date to see the Moon on that day #2323
+- Clock: add a "Talking clock" button that says the time aloud #2294
 
 ### Fixed
 - Fix axis label swapping across chart types in shared mode #2185
