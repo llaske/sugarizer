@@ -24,6 +24,18 @@ Few rules to respect when you fix an issue:
 * [ ] Respect indentation of the original file,
 * [ ] Mention the issue number in the pull request but not in the commit message
 
+## Deprecated activities
+
+The following activities are deprecated. They are still in the repository but are no longer maintained, so issues and Pull Requests on them will not be accepted:
+
+* GetThingsDone
+* Jappy
+* LastOneLoses
+* Markdown
+* Pomodoro
+* Sprint Math
+* TurtleBlocksJS
+
 
 Please note there is <u>no need to ask permission to work on an issue</u>. You should check for pull requests linked to an issue you are addressing; if there are none, then assume nobody has done anything. Begin to fix the problem, test, make your commits, push your commits, then make a pull request. These practices allow the competition of ideas and give priority to meritocracy.
 
