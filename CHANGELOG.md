@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [Unreleased]
 ### Added
 - ColorLab activity
+- Clock: add a "Talking clock" button that says the time aloud #2294
 
 ### Fixed
 - Fix axis label swapping across chart types in shared mode #2185
