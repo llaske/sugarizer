@@ -281,12 +281,12 @@ define(["sugar-web/activity/activity","sugar-web/datastore", "sugar-web/env", "l
 
 		// Update dropdown with user history
 		function updateHistory() {
-			var mhtml = '';
+			var dropdown = document.getElementById("qrtextdropdown");
+			dropdown.options.length = 0;
 			var index = history.length;
 			while(index--) {
-				mhtml += '<option value="'+(history[index])+'">'+(history[index])+'</option>';
+				dropdown.add(new Option(history[index], history[index]));
 			}
-			document.getElementById("qrtextdropdown").innerHTML = mhtml;
 		}
 
 		// QR history dropdown change
