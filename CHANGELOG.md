@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Labyrinth: in a shared map, new ideas stop being created after about 20 turns #2329
 - Chart: changes to the table are lost when the chart is reopened from the Journal #2348
 - Incorrect country labels and flags appear when coloring neighboring countries in Color My World activity #2179
+- MindMath: resuming a saved timer game mid-set crashes at the end of the set (TypeError in onValidate) #2282
 
 ## [2.0.0] - 2026-07-17
 ### Added

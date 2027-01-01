@@ -67,6 +67,7 @@ const app = Vue.createApp({
       redoStack: [],
       next: [],
       noOfHintsUsed: [],
+      extensionRequestPending: false,
       playersAll: [],
       connectedPlayers: [], //connectedPlayers[0] will be the host in multiplayer game
       playersPlaying: [],
@@ -228,33 +229,10 @@ const app = Vue.createApp({
       vm.prev = [];
       vm.noOfHintsUsed = [];
 
-      var tmp = vm.questions.length - vm.qNo;
-      if (tmp === 10) {
-        if (vm.multiplayer && !vm.SugarPresence.isHost) {
-          //request the questions set maintainer to add questions if it is multiplayer game
-          vm.SugarPresence.sendMessage({
-            user: this.SugarPresence.getUserInfo(),
-            content: {
-              action: 'add-questions'
-            }
-          });
-        } else {
-          var questions = vm.questionsGenerator.generate(vm.level, 10);
-          vm.questions = vm.questions.concat(questions);
-
-          if (vm.multiplayer && vm.SugarPresence.isHost) {
-            //update the questions set among all others users if you are the maintainer in multiplayer game
-            vm.SugarPresence.sendMessage({
-              user: this.SugarPresence.getUserInfo(),
-              content: {
-                action: 'update-questions',
-                data: {
-                  questions: vm.questions
-                }
-              }
-            });
-          }
-        }
+      //extend the set when the remaining questions drop to 10 (also covers
+      //journal restores, where qNo can resume anywhere inside the set)
+      if (vm.questions.length - vm.qNo <= 10) {
+        vm.extendQuestionSet();
       }
     },
 
@@ -387,6 +365,7 @@ const app = Vue.createApp({
 
     generateQuestionSet: function() {
       var vm = this;
+      vm.extensionRequestPending = false;
       if (vm.mode === 'non-timer') {
         vm.questions = vm.questionsGenerator.generate(vm.level, 1);
       } else {
@@ -576,11 +555,49 @@ const app = Vue.createApp({
         //go to next question in question set for timer mode
         vm.qNo++;
         vm.slots[vm.qNo] = [];
+        //make sure the set is long enough before indexing (covers journal restores)
+        if (!vm.questions[vm.qNo]) {
+          vm.extendQuestionSet();
+        }
         //update inputNumbers
         vm.inputNumbers = vm.questions[vm.qNo].inputNumbers;
         vm.inputNumbersTypes = [0, 0, 0, 0, 0];
       }
 
+    },
+
+    extendQuestionSet: function() {
+      var vm = this;
+      if (vm.multiplayer && !vm.SugarPresence.isHost) {
+        //request the questions set maintainer to add questions if it is multiplayer game,
+        //keeping at most one request in flight while waiting for the host's response
+        if (vm.extensionRequestPending) {
+          return;
+        }
+        vm.extensionRequestPending = true;
+        vm.SugarPresence.sendMessage({
+          user: this.SugarPresence.getUserInfo(),
+          content: {
+            action: 'add-questions'
+          }
+        });
+      } else {
+        var questions = vm.questionsGenerator.generate(vm.level, 10);
+        vm.questions = vm.questions.concat(questions);
+
+        if (vm.multiplayer && vm.SugarPresence.isHost) {
+          //update the questions set among all others users if you are the maintainer in multiplayer game
+          vm.SugarPresence.sendMessage({
+            user: this.SugarPresence.getUserInfo(),
+            content: {
+              action: 'update-questions',
+              data: {
+                questions: vm.questions
+              }
+            }
+          });
+        }
+      }
     },
 
     onSlotsUpdated: function(evt) {
@@ -705,6 +722,10 @@ const app = Vue.createApp({
           vm.slots[vm.qNo] = [];
           vm.qNo++;
           vm.slots[vm.qNo] = [];
+          //make sure the set is long enough before indexing (covers journal restores)
+          if (!vm.questions[vm.qNo]) {
+            vm.extendQuestionSet();
+          }
           //update inputNumbers
           vm.inputNumbers = vm.questions[vm.qNo].inputNumbers;
           vm.inputNumbersTypes = [0, 0, 0, 0, 0];
@@ -1067,6 +1088,7 @@ const app = Vue.createApp({
         case 'update-questions':
           var data = msg.content.data;
           vm.questions = data.questions;
+          vm.extensionRequestPending = false;
           break;
       }
     },
