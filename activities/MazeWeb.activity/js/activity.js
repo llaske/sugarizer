@@ -86,7 +86,7 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
                     }
                     maze=msg.content;
                     gameSize=msg.SizeOfGame;
-					          oponentCount=msg.oponentCount;
+					oponentCount=msg.oponentCount;
                     updateMazeSize();
                     updateSprites();
                     onLevelStart();
