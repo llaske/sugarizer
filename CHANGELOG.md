@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - My privacy: after deleting a server account, its journal goes to the next user who logs in #2335
 - Labyrinth: in a shared map, new ideas stop being created after about 20 turns #2329
 - Chart: changes to the table are lost when the chart is reopened from the Journal #2348
+- Incorrect country labels and flags appear when coloring neighboring countries in Color My World activity #2179
 
 ## [2.0.0] - 2026-07-17
 ### Added
