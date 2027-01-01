@@ -81,6 +81,9 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
                 case 'start':
                     ended=false;
                     oponentEnded=0;
+                    if(JSON.stringify(maze.walls)!==JSON.stringify(msg.content.walls)){
+                      clearLevel();
+                    }
                     maze=msg.content;
                     gameSize=msg.SizeOfGame;
 					oponentCount=msg.oponentCount;
@@ -153,6 +156,7 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
         var winner;
 
         var gameSize = 60;
+        var minCellSize = 20;
 
         var levelStatus;
         var levelTransitionRadius;
@@ -630,8 +634,20 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
                 }
             }
         };
-
+         
+        var clearLevel = function () {
+          
+          for(control in players){
+            players[control].stop();
+          }
+          TWEEN.removeAll();
+          players = {};
+          dirtyCells = [];
+        
+        }
+        
         var runLevel = function () {
+            clearLevel();
             generate(window.innerWidth / window.innerHeight, gameSize);
 
             updateMazeSize();
@@ -654,7 +670,25 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
 
         }
         runLevel();
+ 
+        // Decrease Maze Size Button
+        var decreaseMazeSize = document.getElementById("maze-size-decrease");
+        decreaseMazeSize.addEventListener("click", function (e) {
+          gameSize = Math.max(60,gameSize/1.2);
+          dirtyCells=[];
+          runLevel(); // if size is already 60 then it will just act like a restartButton
+        });
 
+        // Increase Maze Size Button
+        var increaseMazeSize = document.getElementById("maze-size-increase");
+        increaseMazeSize.addEventListener("click", function (e) {
+          var maxSize = (window.innerWidth * window.innerHeight) / (minCellSize * minCellSize);
+          gameSize = Math.max(gameSize, Math.min(gameSize*1.2, maxSize));
+          dirtyCells = [];
+          runLevel();
+        });
+
+        // restartButton
         var restartButton = document.getElementById('restart-button');
         restartButton.addEventListener('click', function(e) {
             gameSize = 60;
