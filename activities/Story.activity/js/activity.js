@@ -52,6 +52,7 @@ var app = new Vue({
 		myid: null,
 		connectedPlayers: [],
 		isHost: false,
+		hasJoined: false,
 		l10n: {
 			stringNetwork:'',
 			stringToggleMode: '',
@@ -1019,6 +1020,9 @@ var app = new Vue({
 			switch (msg.content.action) {
 
 				case 'init':
+					// The host sends the story again each time a user joins or leaves
+					if (this.hasJoined) break;
+					this.hasJoined = true;
 					const data = msg.content.data;
 					this.grid = data.grid;
 					this.imageLoaders();
