@@ -46,35 +46,30 @@ function doGetCaretPosition(oField) {
   return (iCaretPos);
 }
 
-//We will remove one character from the calc input
-//If on desktop, we remove a character from the carret position
+//Remove the selection or the character before the caret.
 function removeCharacter() {
-  var caretPosition = doGetCaretPosition(CalculateApp.elements.calcInput);
-  var currentValue = CalculateApp.elements.calcInput.value;
-  
-  if (CalculateApp.data.isMobile) {
-    CalculateApp.elements.calcInput.value = currentValue.substring(0, currentValue.length - 1);
-  } else {
-    if(caretPosition > 0) {
-      CalculateApp.elements.calcInput.value = currentValue.slice(0,caretPosition - 1) +currentValue.slice(caretPosition);
-      CalculateApp.elements.calcInput.setSelectionRange(caretPosition- 1,caretPosition- 1);
+  var input = CalculateApp.elements.calcInput;
+  var start = doGetCaretPosition(input);
+  var end = input.selectionEnd;
+  if (start === end) {
+    if (CalculateApp.data.isMobile) {
+      end = input.value.length;
     }
+    start = Math.max(0, end - 1);
   }
+  input.setRangeText("", start, end, "end");
   CalculateApp.focus();
 }
 
-//We will add test inside the calc input
-//If on desktop, we will add the text from the carret position
+//Replace the selection or insert at the caret.
 function addTextInsideInput(value) {
-  if (CalculateApp.data.isMobile) {
-    CalculateApp.elements.calcInput.value = CalculateApp.elements.calcInput.value + value;
-  } else {
-    var caretPosition = doGetCaretPosition(CalculateApp.elements.calcInput);
-    var currentValue = CalculateApp.elements.calcInput.value;
-
-    CalculateApp.elements.calcInput.value = currentValue.slice(0, caretPosition) + value + currentValue.slice(caretPosition);
-    CalculateApp.elements.calcInput.setSelectionRange(caretPosition + value.length, caretPosition + value.length);
+  var input = CalculateApp.elements.calcInput;
+  var start = doGetCaretPosition(input);
+  var end = input.selectionEnd;
+  if (CalculateApp.data.isMobile && start === end) {
+    start = end = input.value.length;
   }
+  input.setRangeText(value, start, end, "end");
   CalculateApp.focus();
 }
 
