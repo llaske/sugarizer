@@ -477,7 +477,8 @@ var app = new Vue({
 					}
 					break;
 				case 'vote-submitted':
-					if(this.SugarPresence.isHost) {
+					// A vote can still arrive just after the end of the poll
+					if(this.SugarPresence.isHost && this.activePollStatus == 'running') {
 						this.connectedUsers[msg.user.networkId].answer = msg.content.data.answer;
 					}
 					break;
