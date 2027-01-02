@@ -681,9 +681,6 @@ define(["sugar-web/activity/activity","tween","rAF","activity/directions","sugar
 
         // Create a new maze with another size, like in the Sugar version
         var changeLevel = function (newSize) {
-            if (levelStatus == 'transition') {
-                return;
-            }
             clearPlayers();
             gameSize = newSize;
             runLevel();
