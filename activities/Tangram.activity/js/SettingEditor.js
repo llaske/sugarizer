@@ -414,7 +414,6 @@ var SettingEditor = {
       vm.puzzleCreated.category = context.puzzle.category;
       vm.puzzleCreated.name = context.puzzle.name;
       vm.puzzleCreated.id = context.puzzle.id;
-      vm.dataSetHandler.deleteTangramPuzzle(vm.puzzleCreated.id);
       vm.populateTans(tanObjsArr);
       vm.checkIfTangramValid();
     },
