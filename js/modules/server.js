@@ -54,7 +54,7 @@ define([], function() {
 
 	// Retrieve current server name
 	server.getServer = function() {
-		return (sugarizer.getClientType() == sugarizer.constant.webAppType) ? getCurrentServerUrl() : "http://localhost";
+		return (sugarizer.getClientType() == sugarizer.constant.webAppType) ? getCurrentServerUrl() : (sugarizer.modules.user.getServerURL() || "http://localhost");
 	}
 
 	// Retrieve current server URL
