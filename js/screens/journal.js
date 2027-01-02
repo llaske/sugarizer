@@ -758,8 +758,13 @@ const Journal = {
 					entry,
 					this.journalId
 				);
-			if (this.journalType === this.constant.journalRemoteShared) {
-				// Shared Remote entry, copy in the local journal first
+			const localEntry = sugarizer.modules.journal.getByObjectId(entry.objectId);
+			const hasLocalCopy = localEntry && localEntry.metadata.timestamp >= metadata.timestamp;
+			if (
+				this.journalType === this.constant.journalRemoteShared ||
+				(this.journalType === this.constant.journalRemotePrivate && !hasLocalCopy)
+			) {
+				// Remote entry, copy in the local journal first
 				await sugarizer.modules.journal.saveDatastoreObject(
 					entry.objectId,
 					metadata,
