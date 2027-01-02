@@ -74,10 +74,10 @@ define(["activity/recordrtc", "sugar-web/activity/activity", "sugar-web/datastor
             });
         },
 
-        deleteRecord: function(record,metadata){
+        deleteRecord: function(record,objectId){
             var t = this;
                 record.parentNode.removeChild(record);
-                t.ids.splice(t.ids.indexOf(metadata),1);
+                t.ids.splice(t.ids.indexOf(objectId),1);
                 activity.getDatastoreObject().setDataAsText(JSON.stringify({ids: t.ids}));
                 activity.getDatastoreObject().save(function (error) {
                 });
@@ -194,7 +194,7 @@ define(["activity/recordrtc", "sugar-web/activity/activity", "sugar-web/datastor
             removeButton.className = "delbtn";
             removeButton.style.background = "url('icons/delete.svg')";
             removeButton.onclick = function(e){
-                t.deleteRecord(record, metadata);
+                t.deleteRecord(record, fullData.id);
                 div.parentNode.removeChild(div);
                 t.popupMode = false;
             };
@@ -383,15 +383,15 @@ define(["activity/recordrtc", "sugar-web/activity/activity", "sugar-web/datastor
                 toload.push(d.objectId);
             }
             var remain = toload.length;
-            for (var i = 0 ; i < toload.length ; i++) {
-				var dsObject = new datastore.DatastoreObject(toload[i]);
+            toload.forEach(function(objectId) {
+				var dsObject = new datastore.DatastoreObject(objectId);
 				dsObject.loadAsText(function(err, metadata, text) {
-					medias.push({metadata: metadata, text: text});
+					medias.push({objectId: objectId, metadata: metadata, text: text});
                     if (callback && --remain == 0) {
                         callback(medias.reverse());
                     }
 				});
-            }
+            });
         },
 
         helper: undefined,
