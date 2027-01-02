@@ -25,6 +25,18 @@ define(["l10n"], function (l10n) {
 				title: l10n.get("TutoRestartTitle"),
 				intro: l10n.get("TutoRestartContent")
 			},
+			{
+				element: "#easier-button",
+				position: "bottom",
+				title: l10n.get("EasierLevel"),
+				intro: l10n.get("TutoEasierContent")
+			},
+			{
+				element: "#harder-button",
+				position: "bottom",
+				title: l10n.get("HarderLevel"),
+				intro: l10n.get("TutoHarderContent")
+			},
 		];
 		 				steps = steps.filter((obj) =>  !('element' in obj) || ((obj.element).length && document.querySelector(obj.element) && document.querySelector(obj.element).style.display != 'none'));
 		introJs().setOptions({

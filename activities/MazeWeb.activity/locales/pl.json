@@ -13,6 +13,10 @@
 	"TutoNetworkContent": "Kliknij aby udostępnić grę aby inni mogli do Ciebie dołączyć.",
 	"TutoRestartTitle": "Restart",
 	"TutoRestartContent": "Kliknij aby wygenerować nowy labirynt o tym samym poziomie trudności.",
+	"EasierLevel": "Łatwiejszy poziom",
+	"HarderLevel": "Trudniejszy poziom",
+	"TutoEasierContent": "Kliknij aby wygenerować nowy, mniejszy labirynt.",
+	"TutoHarderContent": "Kliknij aby wygenerować nowy, większy labirynt.",
 	"TutoCanvasTitle": "Labirynt",
 	"TutoCanvasContent": "To jest labirynt. Używaj strzałek, WSAD lub myszki aby doprowadzić uśmiechające się kółko do kolorowego kwadrata. Zatrzymasz się na każdym przecięciu aby zdecydować, w którą stronę chcesz iść."
 }

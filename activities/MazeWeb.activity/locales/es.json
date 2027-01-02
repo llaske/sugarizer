@@ -13,6 +13,10 @@
 	"TutoNetworkContent": "Haz clic aquí y comparte tu actividad para que otros usuarios conectados puedan jugar contigo",
 	"TutoRestartTitle": "Reiniciar",
 	"TutoRestartContent": "Haz clic aquí para reiniciar el juego. Si lo haces, volverás al primer nivel de dificultad",
+	"EasierLevel": "Nivel más fácil",
+	"HarderLevel": "Nivel más difícil",
+	"TutoEasierContent": "Haz clic aquí para crear un nuevo laberinto más pequeño",
+	"TutoHarderContent": "Haz clic aquí para crear un nuevo laberinto más grande",
 	"TutoCanvasTitle": "Laberinto",
 	"TutoCanvasContent": "Este es el laberinto. Usa las teclas de dirección o haz clic en el lugar al que quieres mover a tu personaje hasta que llegue a la salida: la caja coloreada. Deberás detenerte en cada cruce para decidir cuál será tu siguiente paso"
 }
