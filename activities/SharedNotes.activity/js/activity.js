@@ -801,7 +801,7 @@ define(["sugar-web/activity/activity", "sugar-web/datastore", "notepalette", "zo
 			if (currentMode == 1) {
 				pushState({
 					redo: {action:"delete", id:this.id()},
-					undo: {action:"create", id:this.id(), text: this.data("content"), position: {x: this.position().x, y: this.position().y}, color: defaultColor}
+					undo: {action:"create", id:this.id(), text: this.data("content"), position: {x: this.position().x, y: this.position().y}, color: this.data("background-color")}
 				});
 				deleteNode(this);
 				if (lastSelected == this) lastSelected = null;
